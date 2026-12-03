@@ -1,0 +1,28 @@
+name: Backup and keep-alive
+on:
+  schedule:
+    - cron: '0 3 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download tables
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p backups
+          for t in skills projects certifications profiles blogs; do
+            curl -sf "$SUPABASE_URL/rest/v1/$t?select=*" -H "apikey: $SUPABASE_KEY" -o "backups/$t.json"
+          done
+      - name: Commit backup
+        run: |
+          git config user.name "backup-bot"
+          git config user.email "backup-bot@users.noreply.github.com"
+          git add backups
+          git diff --cached --quiet || git commit -m "Auto backup $(date -u +%F)"
+          git push
