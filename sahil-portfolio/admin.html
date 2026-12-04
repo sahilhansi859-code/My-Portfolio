@@ -39,6 +39,7 @@ textarea{min-height:90px;resize:vertical}
 .topbar{height:64px;border-bottom:1px solid var(--bd);background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:flex-end;padding:0 24px;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
 .topbar h1{font-size:17px;font-weight:700;letter-spacing:.4px}
 .topbar .user{color:#fff;font-size:13px;background:var(--card);border:1px solid var(--bd);padding:6px 12px;border-radius:999px}
+.topbar .admin-title{font-family:'Space Grotesk';font-weight:700;font-size:22px;letter-spacing:.6px;color:#fff}
 
 /* Stats */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:24px 24px 0 24px}
@@ -94,11 +95,10 @@ tr:hover td{background:rgba(59,130,246,.06)}
 <body>
 
 <div id="loginView" class="login">
-  <div class="brand-box">⚙️ <span>ADMIN</span></div>
-  <p>Sign in to manage your portfolio content.</p>
+  <div class="brand-box"><span>ADMIN PANEL</span></div>
   <input id="lgEmail" type="email" placeholder="Email">
   <input id="lgPass" type="password" placeholder="Password" style="margin-top:10px">
-  <button class="btn" id="lgBtn">Sign In</button>
+  <button class="btn" id="lgBtn">SIGN IN</button>
   <p id="lgErr" style="color:var(--err);margin-top:12px"></p>
   <p id="sbErr" style="color:var(--err);margin-top:12px"></p>
 </div>
@@ -107,17 +107,17 @@ tr:hover td{background:rgba(59,130,246,.06)}
   <aside class="sidebar">
     <div class="brand">SAHIL&nbsp;<span>KHAN</span></div>
     <div class="side-nav" id="sideNav"></div>
-    <div class="sidebar-foot"><div class="foot-line"></div><button class="btn" id="logout" style="width:100">Logout</button></div>
+    <div class="sidebar-foot"><button class="btn" id="logout" style="width:100;text-transform:uppercase">Logout</button></div>
   </aside>
 
   <div class="wrap">
-    <header class="topbar">
-    </header>
+    <header class="topbar"><h1 class="admin-title">Admin Panel</h1></header>
 
     <div class="stats">
       <div class="stat-card"><div class="num" id="stat-skills">-</div><div class="lbl">Skills</div></div>
       <div class="stat-card"><div class="num" id="stat-projects">-</div><div class="lbl">Projects</div></div>
       <div class="stat-card"><div class="num" id="stat-profiles">-</div><div class="lbl">Profiles</div></div>
+      <div class="stat-card"><div class="num" id="stat-blogs">-</div><div class="lbl">Blogs</div></div>
       <div class="stat-card"><div class="num" id="stat-messages">-</div><div class="lbl">Messages</div></div>
     </div>
 
@@ -164,6 +164,18 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div class="table-wrap"><table><thead><tr><th>Name</th><th>URL</th><th></th></tr></thead><tbody id="tbProfiles"></tbody></table></div>
       </section>
 
+      <!-- Blogs -->
+      <section class="panel" data-panel="blogs">
+        <div class="panel-head"><h2>Blogs</h2><button class="btn" data-add="blogs">+ Add Blog</button></div>
+        <div id="blogErr" class="err-msg"></div>
+        <div class="form-grid">
+          <input id="blTitle" placeholder="Blog title">
+          <input id="blContent" placeholder="Short content / excerpt">
+          <input id="blLink" placeholder="Blog URL (optional)">
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Content</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
+      </section>
+
       <!-- Messages -->
       <section class="panel" data-panel="messages">
         <div class="panel-head"><h2>Messages</h2><button class="btn o sm" id="refreshMsg">↻ Refresh</button></div>
@@ -197,14 +209,16 @@ const ERR_ID = {
   skills: 'skErr',
   projects: 'prErr',
   profiles: 'pfErr',
-  messages: 'msgErr'
+  messages: 'msgErr',
+  blogs: 'blogErr'
 };
 
 const STAT_ID = {
   skills: 'stat-skills',
   projects: 'stat-projects',
   profiles: 'stat-profiles',
-  messages: 'stat-messages'
+  messages: 'stat-messages',
+  blogs: 'stat-blogs'
 };
 
 function showErr(table, msg) {
@@ -259,7 +273,7 @@ function showApp(){
 }
 
 function buildSidebar(){
-  const tabs=[['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['messages','Messages']];
+  const tabs=[['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['blogs','Blogs'],['messages','Messages']];
   const nav=$('sideNav');
   nav.innerHTML = tabs.map(([t,label])=>`<a data-tab="${t}"><span class="k">▸</span>${label}</a>`).join('');
   nav.querySelectorAll('a').forEach(b=>{
@@ -278,6 +292,7 @@ const FIELDS = {
   skills:   {title:'skTitle', icon:'skIcon', chips:'skChips'},
   projects: {title:'prTitle', problem:'prProblem', tech:'prTech', outcome:'prOutcome', github_url:'prGithub', demo_url:'prDemo'},
   profiles: {name:'pfName', url:'pfUrl', note:'pfNote'},
+  blogs:    {title:'blTitle', content:'blContent', link:'blLink'}
 };
 
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
@@ -316,7 +331,7 @@ async function loadTable(table){
     if(error){ showErr(table, error.message); setStat(table, null); return; }
     setStat(table, data && data.length ? data.length : 0);
     const tb=$('tb'+table.charAt(0).toUpperCase()+table.slice(1));
-    const colsMap = { skills:4, projects:3, profiles:3, messages:4 };
+    const colsMap = { skills:4, projects:3, profiles:3, messages:4, blogs:4 };
     if(!data.length){ 
       tb.innerHTML=`<tr><td colspan="${colsMap[table]||3}" class="empty">Nothing yet.</td></tr>`; return; }
     tb.innerHTML = data.map(r=>{
@@ -331,6 +346,9 @@ async function loadTable(table){
       }
       if(table==='profiles') {
         return `<tr><td>${r.name||''}</td><td><a href="${r.url||''}" target="_blank" class="lk">${r.url||''}</a></td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      if(table==='blogs') {
+        return `<tr><td>${r.title||''}</td><td>${r.content||''}</td><td>${r.link||'<span style="color:var(--mu)">-</span>'}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
       }
       const label=r.title||r.name||'';
       return `<tr><td>${label}</td><td>${r.url||''}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;

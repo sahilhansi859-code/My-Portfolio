@@ -128,7 +128,7 @@ footer{text-align:center;padding:30px;color:var(--mu);font-size:13px;border-top:
 <body>
 <canvas id="bg"></canvas><div id="pb"></div>
 <nav><a class="logo" href="#home" style="text-decoration:none;color:inherit">SAHIL&nbsp;<span>KHAN</span></a>
-<div><a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#profiles">Profiles</a><a href="#contact">Contact</a></div></nav>
+<div><a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#profiles">Profiles</a><a href="#blog">Blogs</a><a href="#contact">Contact</a></div></nav>
 
 <section id="home">
 <div>
@@ -136,7 +136,7 @@ footer{text-align:center;padding:30px;color:var(--mu);font-size:13px;border-top:
 <h1>Hi, I’m <span class="g">SAHIL KHAN</span></h1>
 <div class="typ"><b id="t"></b><span class="cur">|</span></div>
 <p class="intro">I’m a Digital Marketing with AI student from Hansi, Haryana. I use tools like ChatGPT, Claude and Gemini to build AI websites, chatbots, videos and marketing content that help businesses grow.</p>
-<div class="btns"><a class="btn o" href="#" id="cv">⬇ Download Resume</a><a class="btn o" href="#projects">View Projects</a></div>
+<div class="btns"><a class="btn o" href="#" id="cv">⬇ Download Resume</a></div>
 </div>
 <div class="ph" id="photo"><img src="images/sahil.jpg" alt="Sahil Khan, Digital Marketing with AI student from Hansi Haryana" style="object-position:50% 25%"></div>
 </section>
@@ -164,6 +164,9 @@ footer{text-align:center;padding:30px;color:var(--mu);font-size:13px;border-top:
 </div></section>
 
 <section id="profiles"><h2 class="r"><span class="g">Profiles</span></h2><p class="sub r">Where to find my work.</p>
+<div class="grid"></div></section>
+
+<section id="blog"><h2 class="r"><span class="g">Blog</span></h2><p class="sub r">My thoughts on AI, digital marketing and growth.</p>
 <div class="grid"></div></section>
 
 <section id="contact"><h2 class="r">Let’s <span class="g">Connect</span></h2><p class="sub r">Open for projects, internships and collaboration.</p>
@@ -296,6 +299,7 @@ requestAnimationFrame(an);
     loadTable('skills','skills',skillCard,'sort');
     loadTable('projects','projects',projectCard,'sort');
     loadTable('profiles','profiles',profileCard,'sort');
+    loadTable('blog','blogs',blogCard);
   }
 
   if (document.readyState === 'loading') {
