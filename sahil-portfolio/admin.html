@@ -119,9 +119,39 @@ tr:hover td{background:rgba(59,130,246,.06)}
       <div class="stat-card"><div class="num" id="stat-profiles">-</div><div class="lbl">Profiles</div></div>
       <div class="stat-card"><div class="num" id="stat-contact">4</div><div class="lbl">Contact</div></div>
       <div class="stat-card"><div class="num" id="stat-messages">-</div><div class="lbl">Messages</div></div>
+      <div class="stat-card"><div class="num" id="stat-home">-</div><div class="lbl">Home</div></div>
+      <div class="stat-card"><div class="num" id="stat-about">-</div><div class="lbl">About</div></div>
     </div>
 
     <div class="panels">
+
+      <!-- Home -->
+      <section class="panel" data-panel="home">
+        <div class="panel-head"><h2>Home / Hero</h2><button class="btn" data-add="home">+ Set Hero</button></div>
+        <div id="hmErr" class="err-msg"></div>
+        <div class="form-grid">
+          <input id="hmTagline" placeholder="Tagline e.g. Digital Marketing with AI">
+          <input id="hmTitle" placeholder="Title e.g. Hi, I’m SAHIL KHAN">
+        </div>
+        <div class="form-grid">
+          <input id="hmIntro" placeholder="Intro text">
+          <input id="hmCv" placeholder="Resume download URL">
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Tagline</th><th>Title</th><th>Intro</th><th>CV URL</th><th></th></tr></thead><tbody id="tbHome"></tbody></table></div>
+      </section>
+
+      <!-- About -->
+      <section class="panel" data-panel="about">
+        <div class="panel-head"><h2>About Me</h2><button class="btn" data-add="about">+ Set About</button></div>
+        <div id="abErr" class="err-msg"></div>
+        <div class="form-grid">
+          <input id="abName" placeholder="Name e.g. Sahil Khan">
+        </div>
+        <div class="form-grid">
+          <textarea id="abBio" placeholder="Bio / About text"></textarea>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Bio</th><th></th></tr></thead><tbody id="tbAbout"></tbody></table></div>
+      </section>
 
       <!-- Skills -->
       <section class="panel act" data-panel="skills">
@@ -166,8 +196,16 @@ tr:hover td{background:rgba(59,130,246,.06)}
 
       <!-- Contact -->
       <section class="panel" data-panel="contact">
-        <div class="panel-head"><h2>Contact</h2></div>
-        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>Link</th></tr></thead><tbody id="tbContact"></tbody></table></div>
+        <div class="panel-head"><h2>Contact Info</h2><button class="btn" data-add="contact">+ Add Contact</button></div>
+        <div id="ctErr" class="err-msg"></div>
+        <div class="form-grid">
+          <input id="ctPlatform" placeholder="Platform e.g. Email">
+          <input id="ctUrl" placeholder="URL e.g. mailto:...">
+        </div>
+        <div class="form-grid">
+          <input id="ctLabel" placeholder="Label e.g. Email">
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Platform</th><th>URL</th><th>Label</th><th></th></tr></thead><tbody id="tbContact"></tbody></table></div>
       </section>
 
       <!-- Messages -->
@@ -203,14 +241,20 @@ const ERR_ID = {
   skills: 'skErr',
   projects: 'prErr',
   profiles: 'pfErr',
-  messages: 'msgErr'
+  messages: 'msgErr',
+  home: 'hmErr',
+  about: 'abErr',
+  contact: 'ctErr'
 };
 
 const STAT_ID = {
   skills: 'stat-skills',
   projects: 'stat-projects',
   profiles: 'stat-profiles',
-  messages: 'stat-messages'
+  messages: 'stat-messages',
+  home: 'stat-home',
+  about: 'stat-about',
+  contact: 'stat-contact'
 };
 
 function showErr(table, msg) {
@@ -265,7 +309,7 @@ function showApp(){
 }
 
 function buildSidebar(){
-  const tabs=[['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['contact','Contact'],['messages','Messages']];
+  const tabs=[['home','Home'],['about','About'],['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['contact','Contact'],['messages','Messages']];
   const nav=$('sideNav');
   nav.innerHTML = tabs.map(([t,label])=>`<a data-tab="${t}"><span class="k">▸</span>${label}</a>`).join('');
   nav.querySelectorAll('a').forEach(b=>{
@@ -281,9 +325,12 @@ function buildSidebar(){
 }
 
 const FIELDS = {
+  home:     {tagline:'hmTagline', title:'hmTitle', intro:'hmIntro', cv_url:'hmCv'},
+  about:    {name:'abName', bio:'abBio'},
   skills:   {title:'skTitle', icon:'skIcon', chips:'skChips'},
   projects: {title:'prTitle', problem:'prProblem', tech:'prTech', outcome:'prOutcome', github_url:'prGithub', demo_url:'prDemo'},
   profiles: {name:'pfName', url:'pfUrl', note:'pfNote'},
+  contact:  {platform:'ctPlatform', url:'ctUrl', label:'ctLabel'},
 };
 
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
@@ -295,7 +342,7 @@ document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
       if(k==='chips') v=v.split(',').map(s=>s.trim()).filter(Boolean);
       if(v!=='') row[k]=v;
     }
-    if(!row.title && !row.name){ showErr(table, 'Title/Name required'); return; }
+    if(Object.keys(row).length===0){ showErr(table, 'Fill at least one field'); return; }
     const {error} = await sb.from(table).insert(row);
     if(error){ showErr(table, error.message); return; }
     Object.values(f).forEach(id=>$(id).value='');
@@ -308,16 +355,13 @@ document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
 
 async function loadAll(){
   for(const t of Object.keys(FIELDS)) loadTable(t);
-  renderContact();
   loadMessages();
 }
 
 function renderContact(){
   const rows=[
     ['📧 Email','mailto:sahilhansi859@gmail.com','sahilhansi859@gmail.com'],
-    ['💼 LinkedIn','https://www.linkedin.com/in/sahil-khan-003680447','LinkedIn'],
-    ['🐙 GitHub','https://github.com/sahilhansi859-code','GitHub'],
-    ['🐦 X (Twitter)','#','Add link']
+    ['💼 LinkedIn','https://www.linkedin.com/in/sahil-khan-003680447','LinkedIn']
   ];
   const tb=$('tbContact');
   tb.innerHTML=rows.map(([p,url,label])=>`<tr><td>${p}</td><td><a href="${url}" target="_blank" class="lk">${label}</a></td></tr>`).join('');
@@ -334,20 +378,33 @@ async function loadTable(table){
     if(error){ showErr(table, error.message); setStat(table, null); return; }
     setStat(table, data && data.length ? data.length : 0);
     const tb=$('tb'+table.charAt(0).toUpperCase()+table.slice(1));
+    const colsMap = { skills:4, projects:3, profiles:3, contact:3, home:5, about:3, messages:4 };
     if(!data.length){ 
-      const cols = table === 'skills' ? 4 : 3;
-      tb.innerHTML=`<tr><td colspan="${cols}" class="empty">Nothing yet.</td></tr>`; return; }
+      tb.innerHTML=`<tr><td colspan="${colsMap[table]||3}" class="empty">Nothing yet.</td></tr>`; return; }
     tb.innerHTML = data.map(r=>{
-      let mid='';
-      if(table==='skills') mid=`${(r.chips||[]).map(c=>`<span class="tag">${c}</span>`).join('')}`;
-      if(table==='projects') mid=`${r.tech||''}<br>${r.github_url?`<a href="${r.github_url}" target="_blank" class="lk">GitHub</a>`:''}${r.demo_url?`<a href="${r.demo_url}" target="_blank" class="lk">Demo</a>`:''}`;
-      if(table==='profiles') mid=`<a href="${r.url}" target="_blank" class="lk">${r.url}</a>`;
-      const label=r.title||r.name||'';
       if(table==='skills') {
         const icon = r.icon||'📣';
-        return `<tr><td>${icon}</td><td>${label}</td><td>${mid}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+        const chips = (r.chips||[]).map(c=>`<span class="tag">${c}</span>`).join('');
+        return `<tr><td>${icon}</td><td>${r.title||''}</td><td>${chips}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
       }
-      return `<tr><td>${label}</td><td>${mid}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      if(table==='projects') {
+        const mid=`${r.tech||''}<br>${r.github_url?`<a href="${r.github_url}" target="_blank" class="lk">GitHub</a>`:''}${r.demo_url?`<a href="${r.demo_url}" target="_blank" class="lk">Demo</a>`:''}`;
+        return `<tr><td>${r.title||''}</td><td>${mid}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      if(table==='profiles') {
+        return `<tr><td>${r.name||''}</td><td><a href="${r.url||''}" target="_blank" class="lk">${r.url||''}</a></td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      if(table==='contact') {
+        return `<tr><td>${r.platform||''}</td><td><a href="${r.url||''}" target="_blank" class="lk">${r.url||''}</a></td><td>${r.label||''}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      if(table==='home') {
+        return `<tr><td>${r.tagline||''}</td><td>${r.title||''}</td><td>${r.intro||''}</td><td>${r.cv_url||''}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      if(table==='about') {
+        return `<tr><td>${r.name||''}</td><td>${r.bio||''}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+      }
+      const label=r.title||r.name||'';
+      return `<tr><td>${label}</td><td>${r.url||''}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
     }).join('');
     tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
       const [t,id]=b.dataset.del.split(':');
