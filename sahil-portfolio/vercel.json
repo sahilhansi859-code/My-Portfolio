@@ -1,0 +1,36 @@
+{
+  "rewrites": [
+    {
+      "source": "/blog",
+      "destination": "/api/blog-list"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/api/blog-page"
+    },
+    {
+      "source": "/blog-sitemap.xml",
+      "destination": "/api/blog-sitemap"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/blog",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/blog/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/blog-sitemap.xml",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=3600, stale-while-revalidate=86400" }
+      ]
+    }
+  ]
+}

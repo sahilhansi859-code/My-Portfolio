@@ -1,0 +1,16 @@
+{
+  "name": "sahil-portfolio-blog",
+  "version": "1.0.0",
+  "description": "Blog API functions for Sahil Khan portfolio",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {},
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0",
+    "marked": "^11.1.0",
+    "sanitize-html": "^2.11.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
