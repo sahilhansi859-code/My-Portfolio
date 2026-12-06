@@ -2,11 +2,15 @@ import { createClient } from '@supabase/supabase-js';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
 const BASE_URL = 'https://sahil-khan-six.vercel.app';
 
-const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+function getSupabase() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url) throw new Error('Missing SUPABASE_URL environment variable');
+  if (!key) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
+  return createClient(url, key);
+}
 
 const NAVBAR_LINKS = [
   { href: '/#home', label: 'Home' },
@@ -315,6 +319,7 @@ export default async function handler(req, res) {
   }
 
   try {
+    const sb = getSupabase();
     const { data: post, error } = await sb
       .from('blog_posts')
       .select('*')
@@ -335,6 +340,9 @@ export default async function handler(req, res) {
     res.status(200).send(html);
   } catch (e) {
     console.error('Blog page error:', e);
+    if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY')) {
+      return res.status(500).send('Server configuration error: Database connection not configured');
+    }
     res.status(500).send('Internal Server Error');
   }
 }

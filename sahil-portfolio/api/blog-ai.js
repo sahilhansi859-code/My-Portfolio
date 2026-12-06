@@ -1,14 +1,34 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'sahilhansi859@gmail.com';
-const BOT_EMAIL = process.env.BOT_EMAIL;
-const LLM_PROVIDER = process.env.LLM_PROVIDER || 'gemini';
-const LLM_MODEL = process.env.LLM_MODEL;
-const LLM_API_KEY = process.env.LLM_API_KEY;
+const BASE_URL = 'https://sahil-khan-six.vercel.app';
 
-const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+function getSupabase() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_ANON_KEY;
+  if (!url) throw new Error('Missing SUPABASE_URL environment variable');
+  if (!key) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
+  return createClient(url, key);
+}
+
+function getAdminEmail() {
+  return process.env.ADMIN_EMAIL || 'sahilhansi859@gmail.com';
+}
+
+function getBotEmail() {
+  return process.env.BOT_EMAIL;
+}
+
+function getLlmProvider() {
+  return process.env.LLM_PROVIDER || 'gemini';
+}
+
+function getLlmModel() {
+  return process.env.LLM_MODEL;
+}
+
+function getLlmApiKey() {
+  return process.env.LLM_API_KEY;
+}
 
 const SYSTEM_PROMPT = `You are an expert SEO content writer for a personal portfolio blog. Follow these rules STRICTLY:
 
@@ -31,14 +51,18 @@ async function verifyAuth(req) {
   const auth = req.headers.get('authorization');
   if (!auth?.startsWith('Bearer ')) return { error: 'Missing token', status: 401 };
   const token = auth.slice(7);
+  const sb = getSupabase();
   const { data, error } = await sb.auth.getUser(token);
   if (error || !data.user) return { error: 'Invalid token', status: 401 };
   const email = data.user.email;
-  if (email !== ADMIN_EMAIL && email !== BOT_EMAIL) return { error: 'Forbidden: admin or bot only', status: 401 };
+  const adminEmail = getAdminEmail();
+  const botEmail = getBotEmail();
+  if (email !== adminEmail && email !== botEmail) return { error: 'Forbidden: admin or bot only', status: 401 };
   return { user: data.user };
 }
 
 async function getPublishedPosts() {
+  const sb = getSupabase();
   const { data, error } = await sb.from('blog_posts')
     .select('slug,title')
     .eq('status', 'published')
@@ -53,18 +77,24 @@ async function callLLM({ system, user, json = true }) {
     { role: 'user', content: user }
   ];
 
-  if (LLM_PROVIDER === 'gemini') {
+  const provider = getLlmProvider();
+  if (provider === 'gemini') {
     return callGemini(messages, json);
-  } else if (LLM_PROVIDER === 'anthropic') {
+  } else if (provider === 'anthropic') {
     return callAnthropic(messages, json);
-  } else if (LLM_PROVIDER === 'openai') {
+  } else if (provider === 'openai') {
     return callOpenAI(messages, json);
   }
-  throw new Error(`Unknown provider: ${LLM_PROVIDER}`);
+  throw new Error(`Unknown provider: ${provider}`);
 }
 
 async function callGemini(messages, json) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${LLM_MODEL}:generateContent?key=${LLM_API_KEY}`;
+  const model = getLlmModel();
+  const apiKey = getLlmApiKey();
+  if (!model) throw new Error('Missing LLM_MODEL environment variable');
+  if (!apiKey) throw new Error('Missing LLM_API_KEY environment variable');
+  
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const contents = messages.map(m => ({ role: m.role === 'system' ? 'user' : m.role, parts: [{ text: m.content }] }));
   if (contents[0].role === 'user' && messages[0].role === 'system') {
     contents[0].parts[0].text = messages[0].content + '\n\n' + contents[0].parts[0].text;
@@ -79,11 +109,16 @@ async function callGemini(messages, json) {
 }
 
 async function callAnthropic(messages, json) {
+  const model = getLlmModel();
+  const apiKey = getLlmApiKey();
+  if (!model) throw new Error('Missing LLM_MODEL environment variable');
+  if (!apiKey) throw new Error('Missing LLM_API_KEY environment variable');
+  
   const url = 'https://api.anthropic.com/v1/messages';
   const system = messages.find(m => m.role === 'system')?.content || '';
   const userMessages = messages.filter(m => m.role !== 'system');
   const body = {
-    model: LLM_MODEL,
+    model,
     max_tokens: 4000,
     temperature: 0.7,
     system,
@@ -92,7 +127,7 @@ async function callAnthropic(messages, json) {
   if (json) body.tools = [{ name: 'json_output', input_schema: { type: 'object' } }];
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-api-key': LLM_API_KEY, 'anthropic-version': '2023-06-01' },
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify(body)
   });
   if (!res.ok) throw new Error(`Anthropic API error: ${res.status}`);
@@ -102,15 +137,20 @@ async function callAnthropic(messages, json) {
 }
 
 async function callOpenAI(messages, json) {
+  const model = getLlmModel();
+  const apiKey = getLlmApiKey();
+  if (!model) throw new Error('Missing LLM_MODEL environment variable');
+  if (!apiKey) throw new Error('Missing LLM_API_KEY environment variable');
+  
   const url = 'https://api.openai.com/v1/chat/completions';
   const body = {
-    model: LLM_MODEL,
+    model,
     messages,
     temperature: 0.7,
     max_tokens: 4000,
     response_format: json ? { type: 'json_object' } : undefined
   };
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${LLM_API_KEY}` }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error(`OpenAI API error: ${res.status}`);
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content || '';
@@ -329,6 +369,9 @@ Return JSON:
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {
     console.error('AI Error:', e);
+    if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY') || e.message.includes('LLM_MODEL') || e.message.includes('LLM_API_KEY')) {
+      return res.status(500).json({ error: 'Server configuration error: Required environment variables not configured' });
+    }
     return res.status(500).json({ error: e.message || 'AI request failed' });
   }
 }
