@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
 
 const BASE_URL = 'https://sahil-khan-six.vercel.app';
 
@@ -48,27 +47,32 @@ const SYSTEM_PROMPT = `You are an expert SEO content writer for a personal portf
 Output ONLY valid JSON. No markdown, no explanations.`;
 
 async function verifyAuth(req) {
-  const auth = req.headers.get('authorization');
-  if (!auth?.startsWith('Bearer ')) return { error: 'Missing token', status: 401 };
-  const token = auth.slice(7);
-  const sb = getSupabase();
-  const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) return { error: 'Invalid token', status: 401 };
-  const email = data.user.email;
+  const headers = req.headers || {};
+  const auth = typeof headers.get === 'function' ? headers.get('authorization') : headers.authorization || headers.Authorization;
+  if (!auth || !String(auth).startsWith('Bearer ')) return { error: 'Missing token', status: 401 };
+  const token = String(auth).slice(7);
+  const urlEnv = process.env.SUPABASE_URL;
+  const keyEnv = process.env.SUPABASE_ANON_KEY;
+  if (!urlEnv || !keyEnv) return { error: 'Server configuration error', status: 500 };
+  const r = await fetch(`${urlEnv}/auth/v1/user`, { headers: { 'apikey': keyEnv, 'Authorization': `Bearer ${token}` } });
+  if (!r.ok) return { error: 'Invalid token', status: 401 };
+  const data = await r.json();
+  if (!data) return { error: 'Invalid token', status: 401 };
+  const email = data.email;
   const adminEmail = getAdminEmail();
   const botEmail = getBotEmail();
   if (email !== adminEmail && email !== botEmail) return { error: 'Forbidden: admin or bot only', status: 401 };
-  return { user: data.user };
+  return { user: data };
 }
 
 async function getPublishedPosts() {
-  const sb = getSupabase();
-  const { data, error } = await sb.from('blog_posts')
-    .select('slug,title')
-    .eq('status', 'published')
-    .order('published_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
+  const urlEnv = process.env.SUPABASE_URL;
+  const keyEnv = process.env.SUPABASE_ANON_KEY;
+  if (!urlEnv || !keyEnv) throw new Error('Missing SUPABASE_URL or SUPABASE_ANON_KEY environment variable');
+  const r = await fetch(`${urlEnv}/rest/v1/blog_posts?select=slug,title&status=eq.published&order=published_at.desc`, { headers: { 'apikey': keyEnv, 'Authorization': `Bearer ${keyEnv}` } });
+  if (!r.ok) throw new Error('Supabase error: ' + r.status);
+  const data = await r.json();
+  return Array.isArray(data) ? data : [];
 }
 
 async function callLLM({ system, user, json = true }) {
@@ -189,7 +193,7 @@ function validateCheck(data) {
   return data && Array.isArray(data.facts);
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const auth = await verifyAuth(req);

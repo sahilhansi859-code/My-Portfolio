@@ -1,16 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
 
 const BASE_URL = 'https://sahil-khan-six.vercel.app';
-
-function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
-  if (!url) throw new Error('Missing SUPABASE_URL environment variable');
-  if (!key) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
-  return createClient(url, key);
-}
 
 const NAVBAR_LINKS = [
   { href: '/#home', label: 'Home' },
@@ -209,7 +198,7 @@ requestAnimationFrame(an);
 </html>`;
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const url = new URL(req.url, BASE_URL);
   const page = Math.max(1, parseInt(url.searchParams.get('page') || '1'));
   const category = url.searchParams.get('category');
@@ -217,23 +206,21 @@ export default async function handler(req, res) {
   const PER_PAGE = 9;
 
   try {
-    const sb = getSupabase();
-    let query = sb.from('blog_posts')
-      .select('*', { count: 'exact' })
-      .eq('status', 'published')
-      .lte('published_at', new Date().toISOString())
-      .order('published_at', { ascending: false });
-
-    if (category) query = query.eq('category', category);
-    if (tag) query = query.contains('tags', [tag]);
-
+    const urlEnv = process.env.SUPABASE_URL;
+    const keyEnv = process.env.SUPABASE_ANON_KEY;
+    if (!urlEnv) throw new Error('Missing SUPABASE_URL environment variable');
+    if (!keyEnv) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
+    const now = new Date().toISOString();
+    let q = `${urlEnv}/rest/v1/blog_posts?select=*&status=eq.published&published_at=lte.${encodeURIComponent(now)}&order=published_at.desc`;
+    const r = await fetch(q, { headers: { 'apikey': keyEnv, 'Authorization': `Bearer ${keyEnv}` } });
+    if (!r.ok) throw new Error('Supabase error: ' + r.status);
+    let all = await r.json();
+    if (!Array.isArray(all)) all = [];
+    if (category) all = all.filter(p => p.category === category);
+    if (tag) all = all.filter(p => Array.isArray(p.tags) && p.tags.includes(tag));
+    const count = all.length;
     const from = (page - 1) * PER_PAGE;
-    const to = from + PER_PAGE - 1;
-    query = query.range(from, to);
-
-    const { data: posts, error, count } = await query;
-    if (error) throw error;
-
+    const posts = all.slice(from, from + PER_PAGE);
     const totalPages = Math.ceil((count || 0) / PER_PAGE);
     const baseUrl = `${BASE_URL}/blog`;
 

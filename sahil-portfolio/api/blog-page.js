@@ -1,16 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-import { marked } from 'marked';
-import sanitizeHtml from 'sanitize-html';
 
 const BASE_URL = 'https://sahil-khan-six.vercel.app';
-
-function getSupabase() {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_ANON_KEY;
-  if (!url) throw new Error('Missing SUPABASE_URL environment variable');
-  if (!key) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
-  return createClient(url, key);
-}
 
 const NAVBAR_LINKS = [
   { href: '/#home', label: 'Home' },
@@ -37,43 +26,96 @@ function renderNavbar(activePath = '/blog') {
   `;
 }
 
-function renderMarkdown(md) {
-  const html = marked.parse(md || '', { async: false });
-  return sanitizeHtml(html, {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'code', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img', 'figure', 'figcaption']),
-    allowedAttributes: {
-      ...sanitizeHtml.defaults.allowedAttributes,
-      '*': ['class', 'id', 'style'],
-      a: ['href', 'name', 'target', 'rel', 'title'],
-      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
-      code: ['class'],
-      pre: ['class'],
-      th: ['scope'],
-      td: ['colspan', 'rowspan']
-    },
-    allowedSchemes: ['http', 'https', 'mailto'],
-    allowedSchemesByTag: { img: ['http', 'https', 'data'] },
-    transformTags: {
-      'pre': (tagName, attribs) => ({ tagName: 'pre', attribs: { ...attribs, style: 'background:#000;border:1px solid rgba(80,160,255,.28);border-radius:12px;padding:16px;overflow-x:auto;margin:16px 0' } }),
-      'code': (tagName, attribs) => {
-        if (attribs.class?.startsWith('language-')) return { tagName: 'code', attribs: { ...attribs, style: 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6' } };
-        return { tagName: 'code', attribs: { ...attribs, style: 'font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:rgba(59,130,246,.1);padding:2px 6px;border-radius:4px' } };
-      },
-      'blockquote': (tagName, attribs) => ({ tagName: 'blockquote', attribs: { ...attribs, style: 'border-left:3px solid #3b82f6;padding-left:16px;margin:16px 0;color:#a3a3ad;font-style:italic' } }),
-      'hr': (tagName, attribs) => ({ tagName: 'hr', attribs: { ...attribs, style: 'border:none;border-top:1px solid rgba(80,160,255,.28);margin:24px 0' } }),
-      'table': (tagName, attribs) => ({ tagName: 'table', attribs: { ...attribs, style: 'width:100%;border-collapse:collapse;margin:16px 0;font-size:14px' } }),
-      'th': (tagName, attribs) => ({ tagName: 'th', attribs: { ...attribs, style: 'border:1px solid rgba(80,160,255,.28);padding:10px 12px;background:rgba(59,130,246,.1);font-weight:600;text-align:left' } }),
-      'td': (tagName, attribs) => ({ tagName: 'td', attribs: { ...attribs, style: 'border:1px solid rgba(80,160,255,.28);padding:10px 12px' } }),
-      'img': (tagName, attribs) => ({ tagName: 'img', attribs: { ...attribs, loading: 'lazy', style: 'max-width:100%;height:auto;border-radius:12px;margin:16px 0' } }),
-      'h2': (tagName, attribs) => ({ tagName: 'h2', attribs: { ...attribs, style: 'font-family:\'Space Grotesk\',system-ui,sans-serif;font-size:clamp(24px,4vw,32px);margin:32px 0 16px;color:#f5f5f5' } }),
-      'h3': (tagName, attribs) => ({ tagName: 'h3', attribs: { ...attribs, style: 'font-family:\'Space Grotesk\',system-ui,sans-serif;font-size:clamp(20px,3vw,26px);margin:24px 0 12px;color:#f5f5f5' } }),
-      'p': (tagName, attribs) => ({ tagName: 'p', attribs: { ...attribs, style: 'margin:12px 0;line-height:1.7;color:#f5f5f5' } }),
-      'ul': (tagName, attribs) => ({ tagName: 'ul', attribs: { ...attribs, style: 'margin:12px 0;padding-left:24px;line-height:1.7' } }),
-      'ol': (tagName, attribs) => ({ tagName: 'ol', attribs: { ...attribs, style: 'margin:12px 0;padding-left:24px;line-height:1.7' } }),
-      'li': (tagName, attribs) => ({ tagName: 'li', attribs: { ...attribs, style: 'margin:6px 0;color:#f5f5f5' } }),
-      'a': (tagName, attribs) => ({ tagName: 'a', attribs: { ...attribs, target: attribs.href?.startsWith('http') ? '_blank' : '_self', rel: attribs.href?.startsWith('http') ? 'noopener noreferrer' : undefined, style: 'color:#3b82f6;text-decoration:underline' } })
-    }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function inline(s) {
+  // code (already escaped input)
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // images https only
+  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, url) => {
+    url = url.trim();
+    if (!/^https:\/\//i.test(url)) return m;
+    return `<img src="${url}" alt="${alt}" loading="lazy">`;
   });
+  // links http/https
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text, url) => {
+    url = url.trim();
+    if (!/^https?:\/\//i.test(url)) return text;
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  });
+  // bold
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // italic
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return s;
+}
+
+function renderMarkdown(md) {
+  const lines = String(md || '').split(/\n/);
+  let html = '';
+  let para = [];
+  let inList = false;
+  let listType = null;
+  function flushPara() {
+    if (para.length) {
+      const text = esc(para.join(' '));
+      html += '<p>' + inline(text) + '</p>\n';
+      para = [];
+    }
+  }
+  function closeList() {
+    if (inList) { html += '</' + listType + '>\n'; inList = false; listType = null; }
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const t = line.trim();
+    if (t === '') { flushPara(); closeList(); continue; }
+    // headings
+    const hm = t.match(/^(#{1,3})\s+(.*)$/);
+    if (hm) {
+      flushPara(); closeList();
+      const level = hm[1].length;
+      html += `<h${level+1}>` + inline(esc(hm[2])) + `</h${level+1}>\n`;
+      continue;
+    }
+    // blockquote
+    if (t.startsWith('>')) {
+      flushPara(); closeList();
+      html += '<blockquote>' + inline(esc(t.slice(1).trim())) + '</blockquote>\n';
+      continue;
+    }
+    // unordered list
+    const ul = t.match(/^[-*]\s+(.*)$/);
+    if (ul) {
+      flushPara();
+      if (!inList || listType !== 'ul') { closeList(); html += '<ul>\n'; inList = true; listType = 'ul'; }
+      html += '<li>' + inline(esc(ul[1])) + '</li>\n';
+      continue;
+    }
+    // ordered list
+    const ol = t.match(/^\d+\.\s+(.*)$/);
+    if (ol) {
+      flushPara();
+      if (!inList || listType !== 'ol') { closeList(); html += '<ol>\n'; inList = true; listType = 'ol'; }
+      html += '<li>' + inline(esc(ol[1])) + '</li>\n';
+      continue;
+    }
+    // code block fence
+    if (t.startsWith('```')) {
+      flushPara(); closeList();
+      // collect until closing fence
+      let code = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) { code.push(lines[i]); i++; }
+      html += '<pre><code>' + esc(code.join('\n')) + '</code></pre>\n';
+      continue;
+    }
+    para.push(t);
+  }
+  flushPara(); closeList();
+  return html;
 }
 
 function renderBlogPage(post) {
@@ -310,7 +352,7 @@ requestAnimationFrame(an);
 </html>`;
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   const url = new URL(req.url, BASE_URL);
   const slug = url.pathname.replace('/api/blog-page', '').replace('/blog/', '').split('?')[0];
 
@@ -319,16 +361,17 @@ export default async function handler(req, res) {
   }
 
   try {
-    const sb = getSupabase();
-    const { data: post, error } = await sb
-      .from('blog_posts')
-      .select('*')
-      .eq('slug', slug)
-      .eq('status', 'published')
-      .lte('published_at', new Date().toISOString())
-      .single();
-
-    if (error || !post) {
+    const urlEnv = process.env.SUPABASE_URL;
+    const keyEnv = process.env.SUPABASE_ANON_KEY;
+    if (!urlEnv) throw new Error('Missing SUPABASE_URL environment variable');
+    if (!keyEnv) throw new Error('Missing SUPABASE_ANON_KEY environment variable');
+    const now = new Date().toISOString();
+    const q = `${urlEnv}/rest/v1/blog_posts?select=*&slug=eq.${encodeURIComponent(slug)}&status=eq.published&published_at=lte.${encodeURIComponent(now)}&limit=1`;
+    const r = await fetch(q, { headers: { 'apikey': keyEnv, 'Authorization': `Bearer ${keyEnv}` } });
+    if (!r.ok) throw new Error('Supabase error: ' + r.status);
+    const arr = await r.json();
+    const post = Array.isArray(arr) && arr.length ? arr[0] : null;
+    if (!post) {
       return res.status(404).send(render404());
     }
 
