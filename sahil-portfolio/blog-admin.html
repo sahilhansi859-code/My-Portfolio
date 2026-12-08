@@ -173,7 +173,7 @@ tr:hover td{background:rgba(59,130,246,.06)}
   <p style="font-size:13px;color:var(--mu);opacity:.7">Sign in with admin email</p>
   <input id="lgEmail" type="email" placeholder="Email" autocomplete="email">
   <input id="lgPass" type="password" placeholder="Password" style="margin-top:10px" autocomplete="current-password">
-  <button class="btn" id="lgBtn" style="width:100%;margin-top:10px">SIGN IN</button>
+  <button class="btn" id="lgBtn" type="button" style="width:100%;margin-top:10px">SIGN IN</button>
   <p id="lgErr" style="color:var(--err);margin-top:12px;min-height:20px"></p>
 </div>
 
@@ -582,15 +582,17 @@ $('lgBtn').onclick=async()=>{
   const email=$('lgEmail').value.trim(), pass=$('lgPass').value;
   clearErr('lgErr');
   try{
+    if(!sb){ throw new Error('Supabase not initialized'); }
     const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
-    if(error){ showErr('lgErr',error.message); return; }
-    if(data.user?.email!==ADMIN_EMAIL){
+    if(error){ console.error('Login failed:', error); showErr('lgErr',error.message); return; }
+    if((data.user?.email||'').toLowerCase()!==(ADMIN_EMAIL||'').toLowerCase()){
       await sb.auth.signOut();
+      console.error('Login failed: non-admin email', data.user?.email);
       showErr('lgErr','Only admin email allowed');
       return;
     }
     session=data.session; showApp();
-  }catch(e){ showErr('lgErr',e.message); }
+  }catch(e){ console.error('Login failed:', e); showErr('lgErr',e.message); }
 };
 $('lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('lgBtn').click()});
 $('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
