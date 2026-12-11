@@ -183,10 +183,9 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div id="blogErr" class="err-msg"></div>
         <div class="form-grid">
           <input id="blTitle" placeholder="Blog title">
-          <input id="blContent" placeholder="Short content / excerpt">
-          <input id="blLink" placeholder="Blog URL (optional)">
+          <input id="blContent" placeholder="Blog content (Markdown)">
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Content</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Slug / Status</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
       </section>
 
       <!-- Messages -->
@@ -351,6 +350,7 @@ function buildSidebar(){
       document.querySelectorAll('.panel').forEach(p=>p.classList.remove('act'));
       document.querySelector(`[data-panel="${b.dataset.tab}"]`).classList.add('act');
       if(b.dataset.tab==='messages') loadMessages();
+      if(b.dataset.tab==='blogs') loadBlogs();
       if(b.dataset.tab==='autoblog') loadAutoBlogTopics();
     };
   });
@@ -361,12 +361,39 @@ const FIELDS = {
   skills:   {title:'skTitle', icon:'skIcon', chips:'skChips'},
   projects: {title:'prTitle', problem:'prProblem', tech:'prTech', outcome:'prOutcome', github_url:'prGithub', demo_url:'prDemo'},
   profiles: {name:'pfName', url:'pfUrl', note:'pfNote'},
-  blogs:    {title:'blTitle', content:'blContent', link:'blLink'}
+  blogs:    {title:'blTitle', content_md:'blContent'}
 };
 
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
   const table=btn.dataset.add, f=FIELDS[table], row={};
   clearErr(table);
+  if(table==='blogs'){
+    const title=$('blTitle').value.trim();
+    const content=$('blContent').value.trim();
+    if(!title){ showErr(table, 'Blog title is required'); return; }
+    try{
+      const base=(title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'post');
+      let slug=base, n=2;
+      for(;;){
+        const {data:exist, error:exErr} = await sb.from('blog_posts').select('id').eq('slug', slug);
+        if(exErr){ showErr(table, exErr.message); return; }
+        if(!exist || !exist.length) break;
+        slug = base + '-' + (n++);
+      }
+      const now=new Date().toISOString();
+      const {error} = await sb.from('blog_posts').insert({
+        slug, title, content_md: content,
+        excerpt: content.replace(/[#>*`_]/g,'').replace(/\s+/g,' ').trim().slice(0,200),
+        status: 'published', facts_checked: true, published_at: now,
+        author_name: 'Sahil Khan', ai_generated: false, created_at: now, updated_at: now
+      });
+      if(error){ showErr(table, error.message); return; }
+      $('blTitle').value=''; $('blContent').value='';
+      toast('Added ✓');
+      loadBlogs();
+    }catch(e){ showErr(table, e.message); }
+    return;
+  }
   try {
     for(const [k,id] of Object.entries(f)){
       let v=$(id).value.trim();
@@ -385,7 +412,8 @@ document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
 });
 
 async function loadAll(){
-  for(const t of Object.keys(FIELDS)) loadTable(t);
+  for(const t of Object.keys(FIELDS).filter(t=>t!=='blogs')) loadTable(t);
+  loadBlogs();
   loadMessages();
 }
 
@@ -437,6 +465,37 @@ async function loadTable(table){
   } catch (e) {
     showErr(table, e.message);
     setStat(table, null);
+  }
+}
+
+async function loadBlogs(){
+  clearErr('blogs');
+  try{
+    let {data,error} = await sb.from('blog_posts').select('*').order('published_at',{ascending:false});
+    if(error){
+      const retry = await sb.from('blog_posts').select('*').order('created_at',{ascending:false});
+      data = retry.data; error = retry.error;
+    }
+    if(error){ showErr('blogs', error.message); setStat('blogs', null); return; }
+    setStat('blogs', data && data.length ? data.length : 0);
+    const tb=$('tbBlogs');
+    if(!data.length){ tb.innerHTML=`<tr><td colspan="4" class="empty">Nothing yet.</td></tr>`; return; }
+    tb.innerHTML = data.map(r=>{
+      const link = (r.status==='published' && r.slug) ? `<a href="/blog/${r.slug}" target="_blank" class="lk">View</a>` : '<span style="color:var(--mu)">-</span>';
+      return `<tr><td>${r.title||''}</td><td>${r.slug||''}<br><small style="color:var(--mu)">${r.status||''}</small></td><td>${link}</td><td><button class="btn danger sm" data-del-blog="${r.id}">Delete</button></td></tr>`;
+    }).join('');
+    tb.querySelectorAll('[data-del-blog]').forEach(b=>b.onclick=async()=>{
+      clearErr('blogs');
+      try{
+        const {error} = await sb.from('blog_posts').delete().eq('id', b.dataset.delBlog);
+        if(error){ showErr('blogs', error.message); return; }
+        toast('Deleted');
+        loadBlogs();
+      }catch(e){ showErr('blogs', e.message); }
+    });
+  }catch(e){
+    showErr('blogs', e.message);
+    setStat('blogs', null);
   }
 }
 
