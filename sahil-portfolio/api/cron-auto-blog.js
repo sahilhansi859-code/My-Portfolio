@@ -22,6 +22,88 @@ function getSupabaseWriteConfig() {
   return { url, key };
 }
 
+function asString(v) {
+  return typeof v === 'string' ? v.trim() : '';
+}
+
+function pickField(obj, names) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const byLower = {};
+  for (const k of Object.keys(obj)) {
+    byLower[k.toLowerCase().replace(/[\s-]+/g, '_')] = obj[k];
+  }
+  for (const n of names) {
+    const v = byLower[n];
+    if (v !== undefined && v !== null && !(typeof v === 'string' && !v.trim())) return v;
+  }
+  return undefined;
+}
+
+function unwrapAiObject(parsed) {
+  let obj = parsed;
+  if (Array.isArray(obj)) obj = obj[0];
+  if (obj && typeof obj === 'object') {
+    for (const k of ['blog', 'blog_post', 'blogpost', 'post', 'article', 'result', 'data']) {
+      if (obj[k] && typeof obj[k] === 'object' && !Array.isArray(obj[k])) {
+        obj = obj[k];
+        if (Array.isArray(obj)) obj = obj[0];
+        break;
+      }
+    }
+  }
+  return obj;
+}
+
+function parseAiJson(text) {
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new Error('Groq returned empty response, no JSON to parse');
+  }
+  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  try {
+    return unwrapAiObject(JSON.parse(cleaned));
+  } catch (e) {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return unwrapAiObject(JSON.parse(cleaned.slice(start, end + 1)));
+      } catch (_) {}
+    }
+    throw new Error(`AI response JSON parse failed: ${e.message}. Raw response (first 500 chars): ${text.slice(0, 500)}`);
+  }
+}
+
+function normalizeBlogData(raw, focusKeyword) {
+  const src = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  const tagsRaw = pickField(src, ['tags', 'keywords']);
+  const tags = Array.isArray(tagsRaw)
+    ? tagsRaw.map(t => asString(t)).filter(Boolean)
+    : (typeof tagsRaw === 'string' ? tagsRaw.split(',').map(s => s.trim()).filter(Boolean) : []);
+  const faqsRaw = pickField(src, ['faqs', 'faq', 'frequently_asked_questions']);
+  const faqs = Array.isArray(faqsRaw)
+    ? faqsRaw.map(f => (f && typeof f === 'object')
+        ? { q: asString(f.q || f.question), a: asString(f.a || f.answer) }
+        : { q: asString(f), a: '' }).filter(f => f.q)
+    : [];
+  const linksRaw = pickField(src, ['internal_links', 'internallinks', 'links']);
+  const factsRaw = pickField(src, ['facts', 'fact_list']);
+  return {
+    title: asString(pickField(src, ['title', 'post_title', 'heading', 'headline', 'name'])),
+    slug: asString(pickField(src, ['slug', 'url_slug', 'permalink'])),
+    meta_title: asString(pickField(src, ['meta_title', 'metatitle', 'seo_title', 'meta'])),
+    meta_description: asString(pickField(src, ['meta_description', 'metadescription', 'seo_description', 'meta_desc'])),
+    excerpt: asString(pickField(src, ['excerpt', 'summary', 'short_description', 'intro'])),
+    category: asString(pickField(src, ['category'])),
+    tags,
+    cover_image_alt: asString(pickField(src, ['cover_image_alt', 'coverimagealt', 'image_alt', 'alt_text', 'alt'])),
+    content_md: asString(pickField(src, ['content_md', 'contentmd', 'content', 'markdown', 'body', 'article', 'full_content', 'text'])),
+    faqs,
+    internal_links: Array.isArray(linksRaw) ? linksRaw : [],
+    facts: Array.isArray(factsRaw) ? factsRaw : [],
+    _aiKeys: Object.keys(src)
+  };
+}
+
 async function callGroq({ system, user, json = true }) {
   const apiKey = getGroqApiKey();
   if (!apiKey) throw new Error('Missing GROQ_API_KEY environment variable');
@@ -55,7 +137,7 @@ async function callGroq({ system, user, json = true }) {
 
   const data = await res.json();
   const text = data.choices?.[0]?.message?.content || '';
-  return json ? JSON.parse(text) : text;
+  return json ? parseAiJson(text) : text;
 }
 
 const SYSTEM_PROMPT = `You are an expert SEO content writer for a personal portfolio blog. Follow these rules STRICTLY:
@@ -83,6 +165,34 @@ async function getPublishedPosts() {
   if (!r.ok) throw new Error('Supabase error: ' + r.status);
   const data = await r.json();
   return Array.isArray(data) ? data : [];
+}
+
+function slugify(text) {
+  return asString(text).toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80).replace(/-+$/, '');
+}
+
+function buildSlug(title, focusKeyword) {
+  return slugify(title) || slugify(focusKeyword) || `post-${new Date().toISOString().slice(0, 10)}`;
+}
+
+async function ensureUniqueSlug(baseSlug, url, key) {
+  const base = baseSlug || 'post';
+  const pattern = encodeURIComponent(`${base}*`);
+  const r = await fetch(`${url}/rest/v1/blog_posts?select=slug&slug=like.${pattern}`, {
+    headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
+  });
+  if (!r.ok) throw new Error('Supabase slug check error: ' + r.status + ' - ' + (await r.text()));
+  const rows = await r.json();
+  const existing = new Set((Array.isArray(rows) ? rows : []).map(p => p.slug));
+  if (!existing.has(base)) return base;
+  let n = 2;
+  while (existing.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
 }
 
 async function getDueTopics() {
@@ -173,28 +283,49 @@ Return JSON:
   "facts": [{"text": "Fact with number/name/date", "checked": false}, ...]
 }`;
 
-  return callGroq({ system: SYSTEM_PROMPT, user: userPrompt, json: true });
+  const raw = await callGroq({ system: SYSTEM_PROMPT, user: userPrompt, json: true });
+  return normalizeBlogData(raw, focusKeyword);
 }
 
 async function saveBlogPost(postData) {
   const { url, key } = getSupabaseWriteConfig();
   const now = new Date().toISOString();
-  
+
+  const title = asString(postData.title);
+  const content = asString(postData.content_md || postData.content);
+  const baseSlug = buildSlug(title, postData.focus_keyword);
+  const aiKeys = Array.isArray(postData._aiKeys) ? postData._aiKeys.join(', ') : '(unknown)';
+
+  const missing = [];
+  if (!title) missing.push('title');
+  if (!baseSlug) missing.push('slug');
+  if (!content) missing.push('content_md/content');
+  if (missing.length) {
+    throw new Error(
+      `AI-generated blog incomplete, insert aborted. Missing: ${missing.join(', ')}. ` +
+      `AI returned keys: [${aiKeys}]. Received title="${title.slice(0, 120)}", ` +
+      `content length=${content.length}, slug generated="${baseSlug}".`
+    );
+  }
+
+  const excerpt = asString(postData.excerpt) ||
+    content.replace(/[#>*`_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+
   const insertData = {
-    slug: postData.slug,
-    title: postData.title,
-    meta_title: postData.meta_title,
-    meta_description: postData.meta_description,
-    excerpt: postData.excerpt,
-    category: postData.category,
-    tags: postData.tags,
-    cover_image_url: postData.cover_image_url,
-    cover_image_alt: postData.cover_image_alt,
-    content_md: postData.content_md,
-    faqs: postData.faqs,
-    internal_links: postData.internal_links,
-    facts: postData.facts,
-    focus_keyword: postData.focus_keyword,
+    slug: baseSlug,
+    title,
+    meta_title: asString(postData.meta_title) || title,
+    meta_description: asString(postData.meta_description) || excerpt,
+    excerpt,
+    category: asString(postData.category),
+    tags: Array.isArray(postData.tags) ? postData.tags : [],
+    cover_image_url: postData.cover_image_url || '',
+    cover_image_alt: asString(postData.cover_image_alt),
+    content_md: content,
+    faqs: Array.isArray(postData.faqs) ? postData.faqs : [],
+    internal_links: Array.isArray(postData.internal_links) ? postData.internal_links : [],
+    facts: Array.isArray(postData.facts) ? postData.facts : [],
+    focus_keyword: postData.focus_keyword || '',
     experience_notes: postData.experience_notes || '',
     target_reader: postData.target_reader || '',
     language: postData.language,
@@ -203,30 +334,40 @@ async function saveBlogPost(postData) {
     noindex: false,
     published_at: now,
     author_name: 'Sahil Khan',
-    reading_minutes: Math.max(1, Math.round((postData.content_md?.split(/\s+/).filter(Boolean).length || 800) / 200)),
+    reading_minutes: Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 200)),
     ai_generated: true,
     created_at: now,
     updated_at: now
   };
 
-  const res = await fetch(`${url}/rest/v1/blog_posts`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'apikey': key,
-      'Authorization': `Bearer ${key}`,
-      'Prefer': 'return=representation'
-    },
-    body: JSON.stringify(insertData)
-  });
+  insertData.slug = await ensureUniqueSlug(baseSlug, url, key);
 
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error('Supabase insert error: ' + res.status + ' - ' + err);
+  let lastErr = '';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await fetch(`${url}/rest/v1/blog_posts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': key,
+        'Authorization': `Bearer ${key}`,
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify(insertData)
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      return data[0];
+    }
+
+    lastErr = await res.text();
+    if (attempt < 2 && (res.status === 409 || /duplicate|23505|unique/i.test(lastErr))) {
+      insertData.slug = `${baseSlug}-${attempt + 2}`;
+      continue;
+    }
+    throw new Error('Supabase insert error: ' + res.status + ' - ' + lastErr);
   }
-
-  const data = await res.json();
-  return data[0];
+  throw new Error('Supabase insert error: slug kept colliding after retries, last error: ' + lastErr);
 }
 
 module.exports = async function handler(req, res) {
