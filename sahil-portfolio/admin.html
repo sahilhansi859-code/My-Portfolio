@@ -73,8 +73,21 @@ tr:hover td{background:rgba(59,130,246,.06)}
 .btn.sm{padding:6px 12px;font-size:13px}
 .btn.danger{background:linear-gradient(135deg,#ef4444,#f87171);border-color:transparent}
 .btn.danger:hover{box-shadow:0 8px 20px rgba(239,68,68,.35)}
+.btn.warn{background:linear-gradient(135deg,#f59e0b,#fbbf24);border-color:transparent}
+.btn.warn:hover{box-shadow:0 8px 20px rgba(245,158,11,.35)}
 .iconbtn{background:none;border:none;color:var(--mu);cursor:pointer;font-size:16px;padding:6px;border-radius:8px}
 .iconbtn:hover{color:#fff;background:rgba(255,255,255,.08)}
+
+/* Form groups */
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:13px;color:var(--mu);font-weight:500}
+.ok-msg{color:var(--ok);margin-bottom:12px;padding:10px 14px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:10px;display:none;font-size:14px}
+
+/* Status badges */
+.status-badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.status-badge.draft{background:rgba(156,163,175,.2);border:1px solid rgba(156,163,175,.4);color:#9ca3af}
+.status-badge.scheduled{background:rgba(245,158,11,.2);border:1px solid rgba(245,158,11,.4);color:#f59e0b}
+.status-badge.published{background:rgba(34,197,94,.2);border:1px solid rgba(34,197,94,.4);color:#22c55e}
 
 /* Toast */
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--card);border:1px solid var(--bd);padding:12px 22px;border-radius:12px;opacity:0;transition:.3s;z-index:60}
@@ -106,8 +119,8 @@ tr:hover td{background:rgba(59,130,246,.06)}
 <div id="dashboard" style="display:none" class="dashboard">
   <aside class="sidebar">
     <div class="brand">SAHIL&nbsp;<span>KHAN</span></div>
-    <div class="side-nav" id="sideNav"></div>
-    <div class="sidebar-foot"><button class="btn" id="logout" style="width:100;text-transform:uppercase">Logout</button></div>
+      <div class="side-nav" id="sideNav"></div>
+      <div class="sidebar-foot"><button class="btn" id="logout" style="width:100%;text-transform:uppercase">Logout</button></div>
   </aside>
 
   <div class="wrap">
@@ -170,10 +183,9 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div id="blogErr" class="err-msg"></div>
         <div class="form-grid">
           <input id="blTitle" placeholder="Blog title">
-          <input id="blContent" placeholder="Short content / excerpt">
-          <input id="blLink" placeholder="Blog URL (optional)">
+          <input id="blContent" placeholder="Blog content (Markdown)">
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Content</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Slug / Status</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
       </section>
 
       <!-- Messages -->
@@ -181,6 +193,60 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div class="panel-head"><h2>Messages</h2><button class="btn o sm" id="refreshMsg">↻ Refresh</button></div>
         <div id="msgErr" class="err-msg"></div>
         <div class="table-wrap"><table><thead><tr><th>From</th><th>Message</th><th>Date</th><th></th></tr></thead><tbody id="tbMessages"></tbody></table></div>
+      </section>
+
+      <!-- Auto Blog -->
+      <section class="panel" data-panel="autoblog">
+        <div class="panel-head"><h2>Auto Blog</h2></div>
+        <div id="abErr" class="err-msg"></div>
+        <div id="abOk" class="ok-msg" style="color:var(--ok);margin-bottom:12px;padding:10px 14px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:10px;display:none;font-size:14px"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Focus Keyword <span style="color:var(--err)">*</span></label>
+            <input type="text" id="abFocusKeyword" placeholder="2-5 words, e.g. how to make portfolio website" maxlength="80">
+          </div>
+          <div class="form-group">
+            <label>Featured Image <span style="color:var(--err)">*</span></label>
+            <div class="image-uploader" style="display:flex;flex-direction:column;gap:12px">
+              <div class="image-preview" id="abCoverPreview" style="position:relative;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:rgba(0,0,0,.2)">
+                <div class="placeholder" style="display:flex;align-items:center;justify-content:center;min-height:120px;color:var(--mu);opacity:.5;font-size:14px">No cover image</div>
+              </div>
+              <div class="image-actions" style="display:flex;gap:10px;flex-wrap:wrap">
+                <input type="file" id="abCoverUpload" accept="image/jpeg,image/png,image/webp" style="display:none">
+                <button class="btn o sm" type="button" id="abCoverUploadBtn">Upload from Computer</button>
+                <div class="image-url-input" style="display:flex;gap:8px">
+                  <input type="url" id="abCoverUrlInput" placeholder="Paste https:// image URL" style="flex:1">
+                  <button class="btn o sm" type="button" id="abCoverUrlBtn">Use Link</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Publish Date &amp; Time <span style="color:var(--err)">*</span></label>
+            <input type="datetime-local" id="abScheduledFor">
+          </div>
+          <div class="form-group">
+            <label>Language <span style="color:var(--err)">*</span></label>
+            <select id="abLanguage">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Hinglish">Hinglish</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn" id="abGenerateNow">Generate &amp; Publish Now</button>
+          <button class="btn warn" id="abSchedule">Schedule</button>
+        </div>
+        <div style="margin-top:24px">
+          <h3 style="margin-bottom:12px;color:var(--b)">Scheduled Topics</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Focus Keyword</th><th>Language</th><th>Scheduled For</th><th>Status</th><th></th></tr></thead>
+              <tbody id="tbAutoBlogTopics"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
     </div>
@@ -210,7 +276,8 @@ const ERR_ID = {
   projects: 'prErr',
   profiles: 'pfErr',
   messages: 'msgErr',
-  blogs: 'blogErr'
+  blogs: 'blogErr',
+  autoblog: 'abErr'
 };
 
 const STAT_ID = {
@@ -273,7 +340,7 @@ function showApp(){
 }
 
 function buildSidebar(){
-  const tabs=[['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['blogs','Blogs'],['messages','Messages']];
+  const tabs=[['skills','Skills'],['projects','Projects'],['profiles','Profiles'],['blogs','Blogs'],['messages','Messages'],['autoblog','Auto Blog']];
   const nav=$('sideNav');
   nav.innerHTML = tabs.map(([t,label])=>`<a data-tab="${t}"><span class="k">▸</span>${label}</a>`).join('');
   nav.querySelectorAll('a').forEach(b=>{
@@ -283,6 +350,8 @@ function buildSidebar(){
       document.querySelectorAll('.panel').forEach(p=>p.classList.remove('act'));
       document.querySelector(`[data-panel="${b.dataset.tab}"]`).classList.add('act');
       if(b.dataset.tab==='messages') loadMessages();
+      if(b.dataset.tab==='blogs') loadBlogs();
+      if(b.dataset.tab==='autoblog') loadAutoBlogTopics();
     };
   });
   nav.querySelector('[data-tab="skills"]').classList.add('act');
@@ -292,12 +361,39 @@ const FIELDS = {
   skills:   {title:'skTitle', icon:'skIcon', chips:'skChips'},
   projects: {title:'prTitle', problem:'prProblem', tech:'prTech', outcome:'prOutcome', github_url:'prGithub', demo_url:'prDemo'},
   profiles: {name:'pfName', url:'pfUrl', note:'pfNote'},
-  blogs:    {title:'blTitle', content:'blContent', link:'blLink'}
+  blogs:    {title:'blTitle', content_md:'blContent'}
 };
 
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
   const table=btn.dataset.add, f=FIELDS[table], row={};
   clearErr(table);
+  if(table==='blogs'){
+    const title=$('blTitle').value.trim();
+    const content=$('blContent').value.trim();
+    if(!title){ showErr(table, 'Blog title is required'); return; }
+    try{
+      const base=(title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'post');
+      let slug=base, n=2;
+      for(;;){
+        const {data:exist, error:exErr} = await sb.from('blog_posts').select('id').eq('slug', slug);
+        if(exErr){ showErr(table, exErr.message); return; }
+        if(!exist || !exist.length) break;
+        slug = base + '-' + (n++);
+      }
+      const now=new Date().toISOString();
+      const {error} = await sb.from('blog_posts').insert({
+        slug, title, content_md: content,
+        excerpt: content.replace(/[#>*`_]/g,'').replace(/\s+/g,' ').trim().slice(0,200),
+        status: 'published', facts_checked: true, published_at: now,
+        author_name: 'Sahil Khan', ai_generated: false, created_at: now, updated_at: now
+      });
+      if(error){ showErr(table, error.message); return; }
+      $('blTitle').value=''; $('blContent').value='';
+      toast('Added ✓');
+      loadBlogs();
+    }catch(e){ showErr(table, e.message); }
+    return;
+  }
   try {
     for(const [k,id] of Object.entries(f)){
       let v=$(id).value.trim();
@@ -316,7 +412,8 @@ document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
 });
 
 async function loadAll(){
-  for(const t of Object.keys(FIELDS)) loadTable(t);
+  for(const t of Object.keys(FIELDS).filter(t=>t!=='blogs')) loadTable(t);
+  loadBlogs();
   loadMessages();
 }
 
@@ -371,6 +468,37 @@ async function loadTable(table){
   }
 }
 
+async function loadBlogs(){
+  clearErr('blogs');
+  try{
+    let {data,error} = await sb.from('blog_posts').select('*').order('published_at',{ascending:false});
+    if(error){
+      const retry = await sb.from('blog_posts').select('*').order('created_at',{ascending:false});
+      data = retry.data; error = retry.error;
+    }
+    if(error){ showErr('blogs', error.message); setStat('blogs', null); return; }
+    setStat('blogs', data && data.length ? data.length : 0);
+    const tb=$('tbBlogs');
+    if(!data.length){ tb.innerHTML=`<tr><td colspan="4" class="empty">Nothing yet.</td></tr>`; return; }
+    tb.innerHTML = data.map(r=>{
+      const link = (r.status==='published' && r.slug) ? `<a href="/blog/${r.slug}" target="_blank" class="lk">View</a>` : '<span style="color:var(--mu)">-</span>';
+      return `<tr><td>${r.title||''}</td><td>${r.slug||''}<br><small style="color:var(--mu)">${r.status||''}</small></td><td>${link}</td><td><button class="btn danger sm" data-del-blog="${r.id}">Delete</button></td></tr>`;
+    }).join('');
+    tb.querySelectorAll('[data-del-blog]').forEach(b=>b.onclick=async()=>{
+      clearErr('blogs');
+      try{
+        const {error} = await sb.from('blog_posts').delete().eq('id', b.dataset.delBlog);
+        if(error){ showErr('blogs', error.message); return; }
+        toast('Deleted');
+        loadBlogs();
+      }catch(e){ showErr('blogs', e.message); }
+    });
+  }catch(e){
+    showErr('blogs', e.message);
+    setStat('blogs', null);
+  }
+}
+
 async function loadMessages(){
   clearErr('messages');
   try {
@@ -410,6 +538,211 @@ async function loadMessages(){
   }
 }
 $('refreshMsg').onclick=loadMessages;
+
+// Auto Blog functionality
+const MAX_FILE_SIZE = 300 * 1024;
+const MAX_WIDTH = 1200;
+let abCoverImageUrl = '', abCoverImageIsUploaded = false;
+
+async function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let {width, height} = img;
+      if (width > MAX_WIDTH) { height = height * (MAX_WIDTH / width); width = MAX_WIDTH; }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(blob => { if (blob) resolve(blob); else reject(new Error('Compression failed')); }, 'image/webp', 0.85);
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function uploadCoverImage(file) {
+  const blob = await resizeImage(file);
+  if (blob.size > MAX_FILE_SIZE) throw new Error(`Image too large (${Math.round(blob.size/1024)}KB). Max 300KB.`);
+  const filename = `${Date.now()}-${file.name.replace(/\.[^.]+$/,'')}.webp`;
+  const {data, error} = await sb.storage.from('blog-images').upload(filename, blob, {contentType: 'image/webp', upsert: false});
+  if (error) throw error;
+  const {data: pub} = sb.storage.from('blog-images').getPublicUrl(data.path);
+  return pub.publicUrl;
+}
+
+function showAbCoverPreview(url) {
+  const preview = $('abCoverPreview');
+  if (url) {
+    preview.innerHTML = `<img src="${url}" alt="Cover image" onerror="this.onerror=null;this.src='';this.parentElement.innerHTML='<div class=\'placeholder\'>Failed to load image</div>'">`;
+  } else {
+    preview.innerHTML = '<div class="placeholder">No cover image</div>';
+  }
+}
+
+$('abCoverUploadBtn').onclick = () => $('abCoverUpload').click();
+$('abCoverUpload').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+    toast('Only JPG, PNG, WebP allowed', 'err'); return;
+  }
+  setBtnLoading($('abCoverUploadBtn'), true);
+  try {
+    const url = await uploadCoverImage(file);
+    abCoverImageUrl = url; abCoverImageIsUploaded = true;
+    showAbCoverPreview(url);
+    toast('Cover uploaded ✓');
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    setBtnLoading($('abCoverUploadBtn'), false);
+    e.target.value = '';
+  }
+});
+
+$('abCoverUrlBtn').onclick = async () => {
+  const url = $('abCoverUrlInput').value.trim();
+  if (!url || !url.startsWith('https://')) { toast('Enter valid https:// URL', 'err'); return; }
+  setBtnLoading($('abCoverUrlBtn'), true);
+  try {
+    const res = await fetch(url, {method: 'HEAD'});
+    if (!res.ok) throw new Error('Failed to fetch');
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.startsWith('image/')) throw new Error('URL is not an image');
+    abCoverImageUrl = url; abCoverImageIsUploaded = false;
+    showAbCoverPreview(url);
+    toast('Image link validated ✓');
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    setBtnLoading($('abCoverUrlBtn'), false);
+  }
+};
+
+async function loadAutoBlogTopics() {
+  clearErr('autoblog');
+  try {
+    const {data, error} = await sb.from('blog_topics').select('*').order('created_at', {ascending: false});
+    if (error) { showErr('autoblog', error.message); return; }
+    const tb = $('tbAutoBlogTopics');
+    if (!data.length) {
+      tb.innerHTML = '<tr><td colspan="5" class="empty">No scheduled topics yet.</td></tr>';
+      return;
+    }
+    tb.innerHTML = data.map(r => {
+      const statusClass = r.status === 'queued' ? 'scheduled' : r.status === 'used' ? 'published' : 'draft';
+      const statusLabel = r.status === 'queued' ? 'Scheduled' : r.status === 'used' ? 'Published' : 'Skipped';
+      const scheduled = r.scheduled_for ? new Date(r.scheduled_for).toLocaleString() : '-';
+      return `<tr><td>${r.focus_keyword || ''}</td><td>${r.language || ''}</td><td>${scheduled}</td><td><span class="status-badge ${statusClass}">${statusLabel}</span></td><td><button class="btn danger sm" data-del="blog_topics:${r.id}">Delete</button></td></tr>`;
+    }).join('');
+    tb.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      const [t, id] = b.dataset.del.split(':');
+      clearErr(t);
+      try {
+        const {error} = await sb.from(t).delete().eq('id', id);
+        if (error) { showErr(t, error.message); return; }
+        toast('Deleted');
+        loadAutoBlogTopics();
+      } catch (e) {
+        showErr(t, e.message);
+      }
+    });
+  } catch (e) {
+    showErr('autoblog', e.message);
+  }
+}
+
+function showAbOk(msg) {
+  const el = $('abOk');
+  if (el) { el.textContent = msg; el.style.display = 'block'; }
+}
+
+function setBtnLoading(btn, loading) {
+  if (loading) {
+    btn.dataset.original = btn.innerHTML;
+    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;margin-right:8px"></span>Working...';
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = btn.dataset.original || btn.innerHTML;
+    btn.disabled = false;
+  }
+}
+
+async function callAutoBlogApi(action, payload) {
+  const res = await fetch('/api/auto-blog', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...payload })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+$('abGenerateNow').onclick = async () => {
+  const focusKeyword = $('abFocusKeyword').value.trim();
+  const coverImageUrl = abCoverImageUrl;
+  const scheduledFor = $('abScheduledFor').value;
+  const language = $('abLanguage').value;
+  
+  if (!focusKeyword) { showErr('autoblog', 'Focus Keyword is required'); return; }
+  if (!coverImageUrl) { showErr('autoblog', 'Featured Image is required'); return; }
+  if (!scheduledFor) { showErr('autoblog', 'Publish Date & Time is required'); return; }
+  
+  clearErr('autoblog');
+  setBtnLoading($('abGenerateNow'), true);
+  try {
+    const result = await callAutoBlogApi('generate_now', {
+      focus_keyword: focusKeyword,
+      cover_image_url: coverImageUrl,
+      scheduled_for: scheduledFor,
+      language: language
+    });
+    showAbOk(`Blog published! Slug: ${result.slug}`);
+    $('abFocusKeyword').value = '';
+    abCoverImageUrl = '';
+    showAbCoverPreview('');
+    $('abScheduledFor').value = '';
+    loadAutoBlogTopics();
+  } catch (e) {
+    showErr('autoblog', e.message);
+  } finally {
+    setBtnLoading($('abGenerateNow'), false);
+  }
+};
+
+$('abSchedule').onclick = async () => {
+  const focusKeyword = $('abFocusKeyword').value.trim();
+  const coverImageUrl = abCoverImageUrl;
+  const scheduledFor = $('abScheduledFor').value;
+  const language = $('abLanguage').value;
+  
+  if (!focusKeyword) { showErr('autoblog', 'Focus Keyword is required'); return; }
+  if (!coverImageUrl) { showErr('autoblog', 'Featured Image is required'); return; }
+  if (!scheduledFor) { showErr('autoblog', 'Publish Date & Time is required'); return; }
+  
+  clearErr('autoblog');
+  setBtnLoading($('abSchedule'), true);
+  try {
+    const result = await callAutoBlogApi('schedule', {
+      focus_keyword: focusKeyword,
+      cover_image_url: coverImageUrl,
+      scheduled_for: scheduledFor,
+      language: language
+    });
+    showAbOk('Topic scheduled for auto-generation!');
+    $('abFocusKeyword').value = '';
+    abCoverImageUrl = '';
+    showAbCoverPreview('');
+    $('abScheduledFor').value = '';
+    loadAutoBlogTopics();
+  } catch (e) {
+    showErr('autoblog', e.message);
+  } finally {
+    setBtnLoading($('abSchedule'), false);
+  }
+};
 
 sb.auth.getSession().then(({data})=>{ if(data.session){ session=data.session; showApp(); } });
 </script>

@@ -1,0 +1,50 @@
+{
+  "rewrites": [
+    {
+      "source": "/blog",
+      "destination": "/api/blog-list"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/api/blog-page"
+    },
+    {
+      "source": "/blog-sitemap.xml",
+      "destination": "/api/blog-sitemap"
+    },
+    {
+      "source": "/api/auto-blog",
+      "destination": "/api/auto-blog"
+    },
+    {
+      "source": "/api/cron-auto-blog",
+      "destination": "/api/cron-auto-blog"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron-auto-blog",
+      "schedule": "0 6 * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/blog",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/blog/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=60, stale-while-revalidate=300" }
+      ]
+    },
+    {
+      "source": "/blog-sitemap.xml",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=3600, stale-while-revalidate=86400" }
+      ]
+    }
+  ]
+}

@@ -292,14 +292,39 @@ requestAnimationFrame(an);
     return '<div class="card r"><h3>'+(r.name||'')+'</h3>'+(r.url?'<a class="lk" href="'+r.url+'" target="_blank">'+r.url+'</a>':'')+(r.note?'<p>'+r.note+'</p>':'')+'</div>';
   }
   function blogCard(r){
-    return '<div class="card r"><h3>✍️ '+(r.title||'')+'</h3>'+(r.link?'<a class="lk" href="'+r.link+'" target="_blank">Read</a>':'')+'</div>';
+    const img = r.cover_image_url ? '<img src="'+r.cover_image_url+'" alt="'+(r.cover_image_alt||r.title||'')+'" style="width:100%;border-radius:8px;margin-bottom:10px">' : '';
+    const excerpt = r.excerpt || '';
+    return '<div class="card r">'+img+'<h3>✍️ '+(r.title||'')+'</h3>'+(excerpt?'<p>'+excerpt+'</p>':'')+(r.slug?'<a class="lk" href="/blog/'+r.slug+'">Read</a>':'')+'</div>';
+  }
+
+  async function loadBlogPosts(){
+    try {
+      if (!sb) return;
+      const {data, error} = await sb.from('blog_posts').select('*').eq('status','published').order('published_at',{ascending:false});
+      if (error) { console.error('blog_posts error', error.message); return; }
+      console.log('blog_posts loaded: ' + (data ? data.length : 0));
+      const grid = document.querySelector('#blog .grid');
+      if (!grid) return;
+      if (data && data.length) {
+        grid.innerHTML = data.map(blogCard).join('');
+        observe(grid.querySelectorAll('.r'));
+        const section = document.getElementById('blog');
+        if (section) section.style.display = '';
+      } else {
+        grid.innerHTML = '';
+        const section = document.getElementById('blog');
+        if (section) section.style.display = 'none';
+      }
+    } catch (e) {
+      console.error('blog_posts error', e.message);
+    }
   }
 
   function run(){
     loadTable('skills','skills',skillCard,'sort');
     loadTable('projects','projects',projectCard,'sort');
     loadTable('profiles','profiles',profileCard,'sort');
-    loadTable('blog','blogs',blogCard);
+    loadBlogPosts();
   }
 
   if (document.readyState === 'loading') {
