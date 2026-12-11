@@ -64,8 +64,11 @@ create table if not exists blog_topics (
   target_reader text,
   language text check (language in ('English','Hindi','Hinglish')),
   category text,
-  status text check (status in ('queued','used','skipped')) default 'queued',
+  cover_image_url text,
+  scheduled_for timestamptz,
+  status text check (status in ('queued','used','skipped','failed')) default 'queued',
   post_id uuid references blog_posts(id),
+  error_message text,
   created_at timestamptz default now()
 );
 
@@ -146,3 +149,4 @@ create index if not exists idx_blog_posts_category on blog_posts(category);
 create index if not exists idx_blog_posts_published_at on blog_posts(published_at);
 create index if not exists idx_blog_topics_status on blog_topics(status);
 create index if not exists idx_blog_topics_focus_keyword on blog_topics(focus_keyword);
+create index if not exists idx_blog_topics_scheduled_for on blog_topics(scheduled_for);
