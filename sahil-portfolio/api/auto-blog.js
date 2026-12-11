@@ -14,6 +14,14 @@ function getSupabaseConfig() {
   return { url, key };
 }
 
+function getSupabaseWriteConfig() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url) throw new Error('Missing SUPABASE_URL environment variable');
+  if (!key) throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY environment variable');
+  return { url, key };
+}
+
 async function callGroq({ system, user, json = true }) {
   const apiKey = getGroqApiKey();
   if (!apiKey) throw new Error('Missing GROQ_API_KEY environment variable');
@@ -146,7 +154,7 @@ Return JSON:
 }
 
 async function saveBlogPost(sb, postData) {
-  const { url, key } = getSupabaseConfig();
+  const { url, key } = getSupabaseWriteConfig();
   const now = new Date().toISOString();
   
   const insertData = {
@@ -199,7 +207,7 @@ async function saveBlogPost(sb, postData) {
 }
 
 async function scheduleTopic({ focusKeyword, coverImageUrl, scheduledFor, language }) {
-  const { url, key } = getSupabaseConfig();
+  const { url, key } = getSupabaseWriteConfig();
   
   const insertData = {
     focus_keyword: focusKeyword,
@@ -287,7 +295,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {
     console.error('Auto Blog Error:', e);
-    if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY') || e.message.includes('GROQ_API_KEY') || e.message.includes('GROQ_MODEL')) {
+    if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY') || e.message.includes('SUPABASE_SERVICE_ROLE_KEY') || e.message.includes('GROQ_API_KEY') || e.message.includes('GROQ_MODEL')) {
       return res.status(500).json({ error: 'Server configuration error: Required environment variables not configured' });
     }
     return res.status(500).json({ error: e.message || 'Auto blog request failed' });
