@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin Dashboard · Sahil Khan</title>
+<title>SAHIL KHAN . ADMIN PANEL (MY PORTFOLIO)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%233b82f6'/%3E%3Ctext x='50%25' y='50%25' text-anchor='middle' dominant-baseline='middle' font-size='80' font-weight='700' fill='%23ffffff'%3ES%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#000;--card:#0a0a0f;--bd:rgba(80,160,255,.28);--tx:#f5f5f5;--mu:#fff;--a:#3b82f6;--b:#38bdf8;--c:#2563eb;--ok:#22c55e;--err:#ef4444;color-scheme:dark}
@@ -23,12 +24,12 @@ aside.sidebar{position:fixed;top:0;left:0;bottom:0;width:300px;background:var(--
 .side-nav a{display:flex;align-items:center;gap:14px;padding:16px 22px;border-radius:14px;color:#fff;font:600 16px Inter;cursor:pointer;border:1px solid transparent;margin:8px 14px;transition:.2s}
 .side-nav a:hover{background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.45);color:#fff}
 .side-nav a.act{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border-color:transparent;box-shadow:0 10px 28px rgba(56,189,248,.45)}
-.side-nav a .k{font-size:16px;opacity:.85}
+.side-nav a[data-tab="autoblog"]{border-top:1px solid rgba(59,130,246,.3);margin-top:12px;padding-top:22px}
 .sidebar-foot{padding:22px 22px;border-top:1px solid var(--bd)}
 .foot-line{height:3px;width:calc(100% - 44px);margin:0 auto 12px auto;background:linear-gradient(90deg,var(--a),var(--b),var(--c));border-radius:2px}
 
 /* Form inputs */
-input,textarea{width:100%;background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:12px 14px;border-radius:10px;font:inherit;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+input,textarea,select{width:100%;background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:12px 14px;border-radius:10px;font:inherit;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
 input::placeholder,textarea::placeholder{color:var(--mu)}
 input:hover,textarea:hover{border-color:rgba(59,130,246,.5)}
 input:focus,textarea:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(59,130,246,.25),0 4px 16px rgba(59,130,246,.15)}
@@ -141,11 +142,11 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div class="panel-head"><h2>Skills</h2><button class="btn" data-add="skills">+ Add Skill</button></div>
         <div id="skErr" class="err-msg"></div>
         <div class="form-grid">
-          <input id="skTitle" placeholder="Title e.g. Digital Marketing">
-          <input id="skIcon" placeholder="Icon emoji e.g. 📣">
-          <input id="skChips" placeholder="Chips comma separated e.g. SEO, Branding">
+<input id="skTitle" placeholder="Skills Title">
+           <input id="skIcon" placeholder="Icon">
+           <input id="skChips" placeholder="Chips">
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Icon</th><th>Title</th><th>Chips</th><th></th></tr></thead><tbody id="tbSkills"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Skills Title</th><th>Icon</th><th>Chips</th><th></th></tr></thead><tbody id="tbSkills"></tbody></table></div>
       </section>
 
       <!-- Projects -->
@@ -153,16 +154,11 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div class="panel-head"><h2>Projects</h2><button class="btn" data-add="projects">+ Add Project</button></div>
         <div id="prErr" class="err-msg"></div>
         <div class="form-grid">
-          <input id="prTitle" placeholder="Project title">
-          <input id="prProblem" placeholder="Problem">
-          <input id="prTech" placeholder="Tech stack">
+          <input id="prTitle" placeholder="Project Title">
+          <input id="prDemo" placeholder="Live URL">
+          <input id="prImage" placeholder="Image URL">
         </div>
-        <div class="form-grid">
-          <input id="prOutcome" placeholder="Outcome">
-          <input id="prGithub" placeholder="GitHub URL">
-          <input id="prDemo" placeholder="Live demo URL">
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Tech / Links</th><th></th></tr></thead><tbody id="tbProjects"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Project Title</th><th>Live URL</th><th>Image URL</th><th></th></tr></thead><tbody id="tbProjects"></tbody></table></div>
       </section>
 
       <!-- Profiles -->
@@ -170,22 +166,17 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div class="panel-head"><h2>Profiles</h2><button class="btn" data-add="profiles">+ Add Profile</button></div>
         <div id="pfErr" class="err-msg"></div>
         <div class="form-grid">
-          <input id="pfName" placeholder="Name e.g. GitHub">
+          <input id="pfName" placeholder="Profile Name">
           <input id="pfUrl" placeholder="Profile URL">
-          <input id="pfNote" placeholder="Note (optional)">
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Name</th><th>URL</th><th></th></tr></thead><tbody id="tbProfiles"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Profile Name</th><th>Profile URL</th><th></th></tr></thead><tbody id="tbProfiles"></tbody></table></div>
       </section>
 
       <!-- Blogs -->
       <section class="panel" data-panel="blogs">
         <div class="panel-head"><h2>Blogs</h2><button class="btn" data-add="blogs">+ Add Blog</button></div>
         <div id="blogErr" class="err-msg"></div>
-        <div class="form-grid">
-          <input id="blTitle" placeholder="Blog title">
-          <input id="blContent" placeholder="Blog content (Markdown)">
-        </div>
-        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Slug / Status</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Blog Title</th><th>Slug / Status</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
       </section>
 
       <!-- Messages -->
@@ -202,10 +193,6 @@ tr:hover td{background:rgba(59,130,246,.06)}
         <div id="abOk" class="ok-msg" style="color:var(--ok);margin-bottom:12px;padding:10px 14px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:10px;display:none;font-size:14px"></div>
         <div class="form-grid">
           <div class="form-group">
-            <label>Focus Keyword <span style="color:var(--err)">*</span></label>
-            <input type="text" id="abFocusKeyword" placeholder="2-5 words, e.g. how to make portfolio website" maxlength="80">
-          </div>
-          <div class="form-group">
             <label>Featured Image <span style="color:var(--err)">*</span></label>
             <div class="image-uploader" style="display:flex;flex-direction:column;gap:12px">
               <div class="image-preview" id="abCoverPreview" style="position:relative;max-width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--bd);background:rgba(0,0,0,.2)">
@@ -215,15 +202,15 @@ tr:hover td{background:rgba(59,130,246,.06)}
                 <input type="file" id="abCoverUpload" accept="image/jpeg,image/png,image/webp" style="display:none">
                 <button class="btn o sm" type="button" id="abCoverUploadBtn">Upload from Computer</button>
                 <div class="image-url-input" style="display:flex;gap:8px">
-                  <input type="url" id="abCoverUrlInput" placeholder="Paste https:// image URL" style="flex:1">
+                  <input type="url" id="abCoverUrlInput" placeholder="Image link" style="flex:1">
                   <button class="btn o sm" type="button" id="abCoverUrlBtn">Use Link</button>
                 </div>
               </div>
             </div>
           </div>
           <div class="form-group">
-            <label>Publish Date &amp; Time <span style="color:var(--err)">*</span></label>
-            <input type="datetime-local" id="abScheduledFor">
+            <label>Focus Keyword <span style="color:var(--err)">*</span></label>
+            <input type="text" id="abFocusKeyword" placeholder="2 to 5 words" maxlength="80">
           </div>
           <div class="form-group">
             <label>Language <span style="color:var(--err)">*</span></label>
@@ -233,20 +220,26 @@ tr:hover td{background:rgba(59,130,246,.06)}
               <option value="Hinglish">Hinglish</option>
             </select>
           </div>
+          <div class="form-group">
+            <label>Date &amp; Time <span style="color:var(--err)">*</span></label>
+            <input type="datetime-local" id="abScheduledFor">
+          </div>
         </div>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
           <button class="btn" id="abGenerateNow">Generate &amp; Publish Now</button>
           <button class="btn warn" id="abSchedule">Schedule</button>
         </div>
+        <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn warn" id="abRunNow">▶ Run scheduled now</button>
+        </div>
         <div style="margin-top:24px">
           <h3 style="margin-bottom:12px;color:var(--b)">Scheduled Topics</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Focus Keyword</th><th>Language</th><th>Scheduled For</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Focus Keyword</th><th>Language</th><th>Date & Time</th><th>Status</th><th></th></tr></thead>
               <tbody id="tbAutoBlogTopics"></tbody>
             </table>
           </div>
-        </div>
       </section>
 
     </div>
@@ -433,9 +426,9 @@ async function loadTable(table){
       tb.innerHTML=`<tr><td colspan="${colsMap[table]||3}" class="empty">Nothing yet.</td></tr>`; return; }
     tb.innerHTML = data.map(r=>{
       if(table==='skills') {
-        const icon = r.icon||'📣';
-        const chips = (r.chips||[]).map(c=>`<span class="tag">${c}</span>`).join('');
-        return `<tr><td>${icon}</td><td>${r.title||''}</td><td>${chips}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
+const icon = r.icon||'📣';
+         const chips = (r.chips||[]).map(c=>`<span class="tag">${c}</span>`).join('');
+         return `<tr><td>${r.title||''}</td><td>${icon}</td><td>${chips}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
       }
       if(table==='projects') {
         const mid=`${r.tech||''}<br>${r.github_url?`<a href="${r.github_url}" target="_blank" class="lk">GitHub</a>`:''}${r.demo_url?`<a href="${r.demo_url}" target="_blank" class="lk">Demo</a>`:''}`;
@@ -537,7 +530,7 @@ async function loadMessages(){
     setStat('messages', null);
   }
 }
-$('refreshMsg').onclick=loadMessages;
+
 
 // Auto Blog functionality
 const MAX_FILE_SIZE = 300 * 1024;
@@ -728,7 +721,7 @@ $('abSchedule').onclick = async () => {
     const result = await callAutoBlogApi('schedule', {
       focus_keyword: focusKeyword,
       cover_image_url: coverImageUrl,
-      scheduled_for: scheduledFor,
+      scheduled_for: new Date(scheduledFor).toISOString(),
       language: language
     });
     showAbOk('Topic scheduled for auto-generation!');
@@ -741,6 +734,33 @@ $('abSchedule').onclick = async () => {
     showErr('autoblog', e.message);
   } finally {
     setBtnLoading($('abSchedule'), false);
+  }
+};
+
+$('abRunNow').onclick = async () => {
+  if (!session) { showErr('autoblog', 'Please log in to run scheduled topics'); return; }
+  const btn = $('abRunNow');
+  clearErr('autoblog');
+  setBtnLoading(btn, true);
+  try {
+    const res = await fetch('/api/run-scheduled-now', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${session.access_token}`
+      }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    const ok = (data.results || []).filter(r => r.success).length;
+    const fail = (data.results || []).filter(r => !r.success).length;
+    let msg = data.processed === 0 ? (data.message || 'No due topics') : `Run complete: ${ok} published${fail ? ', ' + fail + ' failed' : ''}`;
+    showAbOk(msg);
+    loadAutoBlogTopics();
+  } catch (e) {
+    showErr('autoblog', e.message);
+  } finally {
+    setBtnLoading(btn, false);
   }
 };
 
