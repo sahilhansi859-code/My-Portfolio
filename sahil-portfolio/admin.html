@@ -738,7 +738,12 @@ $('abSchedule').onclick = async () => {
 };
 
 $('abRunNow').onclick = async () => {
-  if (!session) { showErr('autoblog', 'Please log in to run scheduled topics'); return; }
+  const { data: { session: freshSession }, error: sessionError } = await sb.auth.getSession();
+  if (!freshSession || !freshSession.access_token) {
+    showErr('autoblog', 'Session expired. Please log in again.' + (sessionError ? ' (' + sessionError.message + ')' : ''));
+    return;
+  }
+  session = freshSession;
   const btn = $('abRunNow');
   clearErr('autoblog');
   setBtnLoading(btn, true);
