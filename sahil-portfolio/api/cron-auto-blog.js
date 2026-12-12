@@ -370,6 +370,51 @@ async function saveBlogPost(postData) {
   throw new Error('Supabase insert error: slug kept colliding after retries, last error: ' + lastErr);
 }
 
+async function processDueTopics() {
+  const dueTopics = await getDueTopics();
+  
+  if (!dueTopics.length) {
+    return { success: true, message: 'No due topics', processed: 0 };
+  }
+
+  const results = [];
+  
+  for (const topic of dueTopics) {
+    try {
+      console.log(`Processing topic: ${topic.focus_keyword} (${topic.id})`);
+      
+      const blogData = await generateBlogContent({
+        focusKeyword: topic.focus_keyword,
+        coverImageUrl: topic.cover_image_url || '',
+        language: topic.language,
+        experienceNotes: topic.experience_notes || '',
+        category: topic.category || ''
+      });
+
+      const postData = {
+        ...blogData,
+        focus_keyword: topic.focus_keyword,
+        cover_image_url: topic.cover_image_url || '',
+        language: topic.language,
+        target_reader: topic.target_reader || `Readers interested in ${topic.focus_keyword}`
+      };
+
+      const savedPost = await saveBlogPost(postData);
+      
+      await updateTopicStatus(topic.id, 'used', savedPost.id);
+      
+      results.push({ topicId: topic.id, success: true, slug: savedPost.slug });
+      console.log(`Successfully published: ${savedPost.slug}`);
+    } catch (e) {
+      console.error(`Failed to process topic ${topic.id}:`, e);
+      await updateTopicStatus(topic.id, 'failed', null, e.message);
+      results.push({ topicId: topic.id, success: false, error: e.message });
+    }
+  }
+
+  return { success: true, processed: results.length, results };
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -381,48 +426,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const dueTopics = await getDueTopics();
-    
-    if (!dueTopics.length) {
-      return res.json({ success: true, message: 'No due topics', processed: 0 });
-    }
-
-    const results = [];
-    
-    for (const topic of dueTopics) {
-      try {
-        console.log(`Processing topic: ${topic.focus_keyword} (${topic.id})`);
-        
-        const blogData = await generateBlogContent({
-          focusKeyword: topic.focus_keyword,
-          coverImageUrl: topic.cover_image_url || '',
-          language: topic.language,
-          experienceNotes: topic.experience_notes || '',
-          category: topic.category || ''
-        });
-
-        const postData = {
-          ...blogData,
-          focus_keyword: topic.focus_keyword,
-          cover_image_url: topic.cover_image_url || '',
-          language: topic.language,
-          target_reader: topic.target_reader || `Readers interested in ${topic.focus_keyword}`
-        };
-
-        const savedPost = await saveBlogPost(postData);
-        
-        await updateTopicStatus(topic.id, 'used', savedPost.id);
-        
-        results.push({ topicId: topic.id, success: true, slug: savedPost.slug });
-        console.log(`Successfully published: ${savedPost.slug}`);
-      } catch (e) {
-        console.error(`Failed to process topic ${topic.id}:`, e);
-        await updateTopicStatus(topic.id, 'failed', null, e.message);
-        results.push({ topicId: topic.id, success: false, error: e.message });
-      }
-    }
-
-    return res.json({ success: true, processed: results.length, results });
+    return res.json(await processDueTopics());
   } catch (e) {
     console.error('Cron Auto Blog Error:', e);
     if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY') || e.message.includes('SUPABASE_SERVICE_ROLE_KEY') || e.message.includes('GROQ_API_KEY') || e.message.includes('GROQ_MODEL')) {
@@ -431,3 +435,4 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: e.message || 'Cron auto blog request failed' });
   }
 };
+module.exports.processDueTopics = processDueTopics;
