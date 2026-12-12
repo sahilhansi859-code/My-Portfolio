@@ -157,12 +157,12 @@ const SYSTEM_PROMPT = `You are an expert SEO content writer for a personal portf
 
 Output ONLY valid JSON. No markdown, no explanations.`;
 
-async function getPublishedPosts() {
-  const { url, key } = getSupabaseConfig();
+async function getPublishedPosts(config) {
+  const { url, key } = config;
   const r = await fetch(`${url}/rest/v1/blog_posts?select=slug,title&status=eq.published&order=published_at.desc`, {
     headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
   });
-  if (!r.ok) throw new Error('Supabase error: ' + r.status);
+  if (!r.ok) throw new Error(`Supabase error (getPublishedPosts): ${r.status} - ${await r.text()}`);
   const data = await r.json();
   return Array.isArray(data) ? data : [];
 }
@@ -195,13 +195,13 @@ async function ensureUniqueSlug(baseSlug, url, key) {
   return `${base}-${n}`;
 }
 
-async function getDueTopics() {
-  const { url, key } = getSupabaseConfig();
+async function getDueTopics(config) {
+  const { url, key } = config;
   const now = new Date().toISOString();
   const r = await fetch(`${url}/rest/v1/blog_topics?select=*&status=eq.queued&scheduled_for=lte.${encodeURIComponent(now)}&order=scheduled_for.asc`, {
     headers: { 'apikey': key, 'Authorization': `Bearer ${key}` }
   });
-  if (!r.ok) throw new Error('Supabase error: ' + r.status);
+  if (!r.ok) throw new Error(`Supabase error (getDueTopics): ${r.status} - ${await r.text()}`);
   const data = await r.json();
   return Array.isArray(data) ? data : [];
 }
@@ -229,8 +229,8 @@ async function updateTopicStatus(topicId, status, postId = null, errorMessage = 
   }
 }
 
-async function generateBlogContent({ focusKeyword, coverImageUrl, language, experienceNotes, category }) {
-  const publishedPosts = await getPublishedPosts();
+async function generateBlogContent({ focusKeyword, coverImageUrl, language, experienceNotes, category }, config) {
+  const publishedPosts = await getPublishedPosts(config);
   const postsList = publishedPosts.map(p => `- ${p.title} (/${p.slug})`).join('\n');
 
   const userPrompt = `Generate a COMPLETE blog post for: "${focusKeyword}"
@@ -370,8 +370,8 @@ async function saveBlogPost(postData) {
   throw new Error('Supabase insert error: slug kept colliding after retries, last error: ' + lastErr);
 }
 
-async function processDueTopics() {
-  const dueTopics = await getDueTopics();
+async function processDueTopics(config) {
+  const dueTopics = await getDueTopics(config);
   
   if (!dueTopics.length) {
     return { success: true, message: 'No due topics', processed: 0 };
@@ -389,7 +389,7 @@ async function processDueTopics() {
         language: topic.language,
         experienceNotes: topic.experience_notes || '',
         category: topic.category || ''
-      });
+      }, config);
 
       const postData = {
         ...blogData,
@@ -426,7 +426,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    return res.json(await processDueTopics());
+    return res.json(await processDueTopics(getSupabaseWriteConfig()));
   } catch (e) {
     console.error('Cron Auto Blog Error:', e);
     if (e.message.includes('SUPABASE_URL') || e.message.includes('SUPABASE_ANON_KEY') || e.message.includes('SUPABASE_SERVICE_ROLE_KEY') || e.message.includes('GROQ_API_KEY') || e.message.includes('GROQ_MODEL')) {
