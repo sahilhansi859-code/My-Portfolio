@@ -1,3 +1,4 @@
-[{"id":"0ffc3d66-ab82-4815-a3ad-63d4f57bb662","title":"Digital Marketing","icon":"📣","chips":["Social Media","Content Creation","SEO","Branding"],"sort":1,"created_at":"2026-11-26T05:17:52.983987+00:00"}, 
- {"id":"461adbb1-9070-414b-a248-eef643e81e0b","title":"Generative AI","icon":"🧠","chips":["ChatGPT","Claude","Gemini","Prompt Engineering"],"sort":2,"created_at":"2026-11-26T05:17:52.983987+00:00"}, 
- {"id":"5d03c452-ae7e-4fcd-9b5f-a8ce48c4eab1","title":"AI Building","icon":"🛠","chips":["AI Websites","Chatbots","AI Agents","AI Video & Photo"],"sort":3,"created_at":"2026-11-26T05:17:52.983987+00:00"}]
+[{"id":"fc363751-5dbf-41b6-b773-49657044abb5","title":"Digital Marketing","icon":"📣","chips":["Social Media","Content Creation","SEO","Branding"],"sort":0,"created_at":"2026-12-12T12:15:43.585971+00:00"}, 
+ {"id":"7207c917-ad72-4668-8196-fc075674e2ac","title":"Generative AI","icon":"🧠","chips":["ChatGPT","Claude","Gemini","Prompt Engineering"],"sort":0,"created_at":"2026-12-12T12:16:24.508068+00:00"}, 
+ {"id":"b244c3c2-9895-4c8e-84c2-ee01f521fa74","title":"AI Building","icon":"🛠️","chips":["AI Websites","Chatbots","AI Agents","AI Video & Photo"],"sort":0,"created_at":"2026-12-12T12:17:09.228263+00:00"}, 
+ {"id":"12d0cfbc-a31b-44ab-945a-1d6bf6212050","title":"Social Media Marketing","icon":"📱","chips":["Instagram","Facebook","YouTube","LinkedIn","Reels & Shorts","Content Calendar"],"sort":0,"created_at":"2026-12-14T04:41:44.685857+00:00"}]
