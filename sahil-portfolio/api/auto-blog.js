@@ -103,6 +103,7 @@ async function scheduleTopic({ focusKeyword, coverImageUrl, scheduledFor, langua
     category: '',
     status: 'queued',
     scheduled_for: scheduledFor,
+    cover_image_url: coverImageUrl,
     created_at: new Date().toISOString()
   };
 
