@@ -56,7 +56,7 @@ textarea{min-height:90px;resize:vertical}
 .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px}
 .panel-head h2{font-size:18px}
 .err-msg{color:var(--err);margin-bottom:12px;padding:10px 14px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:10px;display:none;font-size:14px}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
 .table-wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--bd);font-size:14px}
@@ -142,10 +142,10 @@ tr:hover td{background:rgba(59,130,246,.06)}
       <section class="panel act" data-panel="skills">
         <div class="panel-head"><h2>Skills</h2><button class="btn" data-add="skills">+ Add Skill</button></div>
         <div id="skErr" class="err-msg"></div>
-        <div class="form-grid">
-<input id="skTitle" placeholder="Skills Title">
-           <input id="skIcon" placeholder="Icon">
-           <input id="skChips" placeholder="Chips">
+        <div class="form-grid" id="skillsForm" style="display:none">
+          <input id="skTitle" placeholder="Skills Title">
+          <input id="skIcon" placeholder="Icon">
+          <input id="skChips" placeholder="Chips">
         </div>
         <div class="table-wrap"><table><thead><tr><th>Skills Title</th><th>Icon</th><th>Chips</th><th></th></tr></thead><tbody id="tbSkills"></tbody></table></div>
       </section>
@@ -154,7 +154,7 @@ tr:hover td{background:rgba(59,130,246,.06)}
       <section class="panel" data-panel="projects">
         <div class="panel-head"><h2>Projects</h2><button class="btn" data-add="projects">+ Add Project</button></div>
         <div id="prErr" class="err-msg"></div>
-        <div class="form-grid">
+        <div class="form-grid" id="projectsForm" style="display:none">
           <input id="prTitle" placeholder="Project Title">
           <input id="prDemo" placeholder="Live URL">
         </div>
@@ -165,7 +165,7 @@ tr:hover td{background:rgba(59,130,246,.06)}
       <section class="panel" data-panel="profiles">
         <div class="panel-head"><h2>Profiles</h2><button class="btn" data-add="profiles">+ Add Profile</button></div>
         <div id="pfErr" class="err-msg"></div>
-        <div class="form-grid">
+        <div class="form-grid" id="profilesForm" style="display:none">
           <input id="pfName" placeholder="Profile Name">
           <input id="pfUrl" placeholder="Profile URL">
         </div>
@@ -174,14 +174,14 @@ tr:hover td{background:rgba(59,130,246,.06)}
 
       <!-- Blogs -->
       <section class="panel" data-panel="blogs">
-        <div class="panel-head"><h2>Blogs</h2><button class="btn" data-add="blogs">+ Add Blog</button></div>
+        <div class="panel-head"><h2>Blogs</h2></div>
         <div id="blogErr" class="err-msg"></div>
         <div class="table-wrap"><table><thead><tr><th>Blog Title</th><th>Slug / Status</th><th>Link</th><th></th></tr></thead><tbody id="tbBlogs"></tbody></table></div>
       </section>
 
       <!-- Messages -->
       <section class="panel" data-panel="messages">
-        <div class="panel-head"><h2>Messages</h2><button class="btn o sm" id="refreshMsg">↻ Refresh</button></div>
+        <div class="panel-head"><h2>Messages</h2></div>
         <div id="msgErr" class="err-msg"></div>
         <div class="table-wrap"><table><thead><tr><th>From</th><th>Message</th><th>Date</th><th></th></tr></thead><tbody id="tbMessages"></tbody></table></div>
       </section>
@@ -342,6 +342,10 @@ function buildSidebar(){
       b.classList.add('act');
       document.querySelectorAll('.panel').forEach(p=>p.classList.remove('act'));
       document.querySelector(`[data-panel="${b.dataset.tab}"]`).classList.add('act');
+      // Hide all add forms when switching panels
+      ['skillsForm','projectsForm','profilesForm'].forEach(id=>{
+        const el = $(id); if(el) el.style.display = 'none';
+      });
       if(b.dataset.tab==='messages') loadMessages();
       if(b.dataset.tab==='blogs') loadBlogs();
       if(b.dataset.tab==='autoblog') loadAutoBlogTopics();
@@ -352,13 +356,25 @@ function buildSidebar(){
 
 const FIELDS = {
   skills:   {title:'skTitle', icon:'skIcon', chips:'skChips'},
-  projects: {title:'prTitle', problem:'prProblem', tech:'prTech', outcome:'prOutcome', github_url:'prGithub', demo_url:'prDemo'},
-  profiles: {name:'pfName', url:'pfUrl', note:'pfNote'},
+  projects: {title:'prTitle', demo_url:'prDemo'},
+  profiles: {name:'pfName', url:'pfUrl'},
   blogs:    {title:'blTitle', content_md:'blContent'}
 };
 
 document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
   const table=btn.dataset.add, f=FIELDS[table], row={};
+  const formEl = $(table + 'Form');
+  const isVisible = formEl && formEl.style.display !== 'none';
+  
+  if (!isVisible) {
+    // Toggle: show form, hide others
+    ['skillsForm','projectsForm','profilesForm'].forEach(id=>{
+      const el = $(id); if(el) el.style.display = 'none';
+    });
+    if (formEl) formEl.style.display = 'grid';
+    return;
+  }
+  
   clearErr(table);
   if(table==='blogs'){
     const title=$('blTitle').value.trim();
@@ -397,6 +413,7 @@ document.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=async()=>{
     const {error} = await sb.from(table).insert(row);
     if(error){ showErr(table, error.message); return; }
     Object.values(f).forEach(id=>$(id).value='');
+    if (formEl) formEl.style.display = 'none';
     toast('Added ✓');
     loadTable(table);
   } catch (e) {
