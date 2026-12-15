@@ -126,7 +126,7 @@ function withGroqErrorInfo(error, status, raw) {
   return err;
 }
 
-async function callGroq({ system, user, json = true }) {
+async function callGroq({ system, user, json = true, maxTokens = 7000 }) {
   const apiKey = getGroqApiKey();
   if (!apiKey) throw new Error('Missing GROQ_API_KEY environment variable');
 
@@ -139,7 +139,7 @@ async function callGroq({ system, user, json = true }) {
     model: GROQ_MODEL,
     messages,
     temperature: 0.7,
-    max_tokens: 4000,
+    max_tokens: maxTokens,
     response_format: json ? { type: 'json_object' } : undefined
   };
 
@@ -259,7 +259,7 @@ ${targetReader}`;
     '- Category: one of Web Development, AI, Video Editing, Digital Marketing, Career, Other',
     '- Tags: 3-6 tags (1-3 words each, lowercase)',
     '- Cover Image Alt: 5-15 words describing cover image',
-    '- Content: 800-1500 words, Markdown format',
+    '- Content: 800-1100 words, Markdown format',
     '  - Start with intro (2-3 lines) containing focus keyword',
     '  - Short paragraphs (2-4 lines)',
     '  - Use bullet points where helpful'
@@ -299,14 +299,28 @@ Return JSON:
   "facts": [{"text": "Fact with number/name/date", "checked": false}, ...]
 }`;
 
-  const raw = await callGroq({ system: SYSTEM_PROMPT, user: userPrompt, json: true });
+  let raw;
+  try {
+    raw = await callGroq({ system: SYSTEM_PROMPT, user: userPrompt, json: true });
+  } catch (err) {
+    // Groq kabhi "Failed to generate JSON" (400) deta hai jab jawab lamba hokar beech mein kat jata hai.
+    // Ek baar chhota article maangkar dobara koshish karo.
+    if (err && err.httpStatus === 400) {
+      const shorterPrompt = userPrompt + `
+
+IMPORTANT: Keep the whole JSON short enough to finish. Write the article in 600-800 words, at most 5 H2 headings, 3 FAQs, and keep "facts" to at most 6 short items. Output only valid JSON.`;
+      raw = await callGroq({ system: SYSTEM_PROMPT, user: shorterPrompt, json: true, maxTokens: 7000 });
+    } else {
+      throw err;
+    }
+  }
   let blog = normalizeBlogData(raw, focusKeyword);
 
   // Agar AI ne content_md khali chhoda (jaise sirf outline bheja), ek baar aur try karo.
   if (!blog.content_md) {
     const retryPrompt = userPrompt + `
 
-IMPORTANT: Your previous answer left "content_md" empty. Return the same JSON again, but this time put the COMPLETE finished article (800-1500 words of Markdown) in "content_md". Do not return an outline.`;
+IMPORTANT: Your previous answer left "content_md" empty. Return the same JSON again, but this time put the COMPLETE finished article (800-1100 words of Markdown) in "content_md". Do not return an outline.`;
     const raw2 = await callGroq({ system: SYSTEM_PROMPT, user: retryPrompt, json: true });
     const blog2 = normalizeBlogData(raw2, focusKeyword);
     if (blog2.content_md) blog = blog2;
