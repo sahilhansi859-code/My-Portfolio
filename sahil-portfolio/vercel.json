@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/auto-blog.js": { "maxDuration": 60 },
+    "api/cron-auto-blog.js": { "maxDuration": 60 },
+    "api/run-scheduled-now.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     {
       "source": "/blog",
