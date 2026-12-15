@@ -25,6 +25,13 @@ function asString(v) {
   return typeof v === 'string' ? v.trim() : '';
 }
 
+function toText(v) {
+  if (typeof v === 'string') return v.trim();
+  if (Array.isArray(v)) return v.map(toText).filter(Boolean).join('\n\n');
+  if (v && typeof v === 'object') return Object.values(v).map(toText).filter(Boolean).join('\n\n');
+  return '';
+}
+
 function pickField(obj, names) {
   if (!obj || typeof obj !== 'object') return undefined;
   const byLower = {};
@@ -104,7 +111,7 @@ function normalizeBlogData(raw, focusKeyword) {
     category: asString(pickField(src, ['category'])),
     tags,
     cover_image_alt: asString(pickField(src, ['cover_image_alt', 'coverimagealt', 'image_alt', 'alt_text', 'alt'])),
-    content_md: asString(pickField(src, ['content_md', 'contentmd', 'content', 'markdown', 'body', 'article', 'full_content', 'text'])),
+    content_md: toText(pickField(src, ['content_md', 'contentmd', 'content', 'markdown', 'body', 'article', 'full_content', 'text'])),
     faqs,
     internal_links: Array.isArray(linksRaw) ? linksRaw : [],
     facts: Array.isArray(factsRaw) ? factsRaw : [],
@@ -172,8 +179,8 @@ const SYSTEM_PROMPT = `You are an expert SEO content writer for a personal portf
 8. Put the focus keyword in: title, slug, first 2-3 lines, one H2 and meta description. Don't repeat it too much.
 9. Internal links only from the provided list of real published blogs. Never invent links.
 10. No clickbait, no false promises ("become a pro in 2 days").
-11. Show the outline first, then write the full blog after approval.
-12. Always save as Draft. Never publish.
+11. Do NOT output an outline and do not wait for approval. Write the complete finished article in a single response.
+12. Put the full article text in the "content_md" field as a Markdown string. Never leave content_md empty.
 
 Output ONLY valid JSON. No markdown, no explanations.`;
 
@@ -293,7 +300,19 @@ Return JSON:
 }`;
 
   const raw = await callGroq({ system: SYSTEM_PROMPT, user: userPrompt, json: true });
-  return normalizeBlogData(raw, focusKeyword);
+  let blog = normalizeBlogData(raw, focusKeyword);
+
+  // Agar AI ne content_md khali chhoda (jaise sirf outline bheja), ek baar aur try karo.
+  if (!blog.content_md) {
+    const retryPrompt = userPrompt + `
+
+IMPORTANT: Your previous answer left "content_md" empty. Return the same JSON again, but this time put the COMPLETE finished article (800-1500 words of Markdown) in "content_md". Do not return an outline.`;
+    const raw2 = await callGroq({ system: SYSTEM_PROMPT, user: retryPrompt, json: true });
+    const blog2 = normalizeBlogData(raw2, focusKeyword);
+    if (blog2.content_md) blog = blog2;
+  }
+
+  return blog;
 }
 
 function buildTopicErrorMessage(e) {
@@ -310,6 +329,7 @@ module.exports = {
   getSupabaseConfig,
   getSupabaseWriteConfig,
   asString,
+  toText,
   pickField,
   unwrapAiObject,
   parseAiJson,
