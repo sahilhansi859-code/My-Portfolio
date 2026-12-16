@@ -166,7 +166,7 @@ footer{text-align:center;padding:30px;color:var(--mu);font-size:13px;border-top:
 <section id="profiles"><h2 class="r"><span class="g">Profiles</span></h2><p class="sub r">Where to find my work.</p>
 <div class="grid"></div></section>
 
-<section id="blog"><h2 class="r"><span class="g">Blog</span></h2><p class="sub r">My thoughts on AI, digital marketing and growth.</p>
+<section id="blog"><h2 class="r"><span class="g">Blogs</span></h2><p class="sub r">My thoughts on AI, digital marketing and growth.</p>
 <div class="grid"></div></section>
 
 <section id="contact"><h2 class="r">Let’s <span class="g">Connect</span></h2><p class="sub r">Open for projects, internships and collaboration.</p>
@@ -294,7 +294,7 @@ requestAnimationFrame(an);
   function blogCard(r){
     const img = r.cover_image_url ? '<img src="'+r.cover_image_url+'" alt="'+(r.cover_image_alt||r.title||'')+'" style="width:100%;border-radius:8px;margin-bottom:10px">' : '';
     const excerpt = r.excerpt || '';
-    return '<div class="card r">'+img+'<h3>✍️ '+(r.title||'')+'</h3>'+(excerpt?'<p>'+excerpt+'</p>':'')+(r.slug?'<a class="lk" href="/blog/'+r.slug+'">Read</a>':'')+'</div>';
+    return '<div class="card r">'+img+'<h3>✍️ '+(r.title||'')+'</h3>'+(excerpt?'<p>'+excerpt+'</p>':'')+(r.slug?'<a class="lk" href="/blog/'+r.slug+'">Read more</a>':'')+'</div>';
   }
 
   async function loadBlogPosts(){
