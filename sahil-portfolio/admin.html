@@ -448,7 +448,7 @@ const icon = r.icon||'📣';
          return `<tr><td>${r.title||''}</td><td>${icon}</td><td>${chips}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
       }
       if(table==='projects') {
-        const mid=`${r.tech||''}<br>${r.github_url?`<a href="${r.github_url}" target="_blank" class="lk">GitHub</a>`:''}${r.demo_url?`<a href="${r.demo_url}" target="_blank" class="lk">Demo</a>`:''}`;
+        const mid=`${r.tech||''}<br>${r.github_url?`<a href="${r.github_url}" target="_blank" class="lk">GitHub</a>`:''}${r.demo_url?`<a href="${r.demo_url}" target="_blank" class="lk">Live Demo</a>`:''}`;
         return `<tr><td>${r.title||''}</td><td>${mid}</td><td><button class="btn danger sm" data-del="${table}:${r.id}">Delete</button></td></tr>`;
       }
       if(table==='profiles') {
@@ -519,7 +519,7 @@ async function loadMessages(){
     if(!data.length){ tb.innerHTML='<tr><td colspan="4" class="empty">No messages yet.</td></tr>'; return; }
     tb.innerHTML = data.map(m=>{
       const d=new Date(m.created_at).toLocaleString();
-      return `<tr><td class="${m.read?'':'msg-unread'}">${m.name}<br><small style="color:var(--mu)">${m.email}</small></td><td>${m.message.replace(/</g,'<')}</td><td style="color:var(--mu);font-size:13px">${d}</td><td><button class="btn sm ${m.read?'o':''}" data-read="${m.id}">${m.read?'Read':'Mark read'}</button> <button class="btn danger sm" data-delm="${m.id}">Del</button></td></tr>`;
+      return `<tr><td class="${m.read?'':'msg-unread'}">${m.name}<br><small style="color:var(--mu)">${m.email}</small></td><td>${m.message.replace(/</g,'<')}</td><td style="color:var(--mu);font-size:13px">${d}</td><td><button class="btn sm ${m.read?'o':''}" data-read="${m.id}">${m.read?'Read':'Mark read'}</button> <button class="btn danger sm" data-delm="${m.id}">Delete</button></td></tr>`;
     }).join('');
     tb.querySelectorAll('[data-read]').forEach(b=>b.onclick=async()=>{
       clearErr('messages');

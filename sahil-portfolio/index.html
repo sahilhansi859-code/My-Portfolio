@@ -157,10 +157,10 @@ footer{text-align:center;padding:30px;color:var(--mu);font-size:13px;border-top:
 
 <section id="projects"><h2 class="r"><span class="g">Projects</span></h2><p class="sub r">Real work I have built.</p>
 <div class="grid">
-<div class="card r"><h3>🏋️ Empire The Gym Website</h3><p><b>Problem:</b> A local gym in Hansi needed a modern online presence.</p><p><b>Tech:</b> React, Node.js, AI code agent in VS Code</p><p style="margin:10px 0"><b>Outcome:</b> Multipage gym website.</p><a class="lk" href="#">GitHub</a><a class="lk" href="#">Live Demo</a></div>
-<div class="card r"><h3>💬 ICS Coaching Chatbot</h3><p><b>Problem:</b> Students and parents ask many questions and need instant answers.</p><p><b>Tech:</b> AI chatbot with custom system prompt</p><p style="margin:10px 0"><b>Outcome:</b> Bot that replies instantly to coaching queries.</p><a class="lk" href="#">GitHub</a><a class="lk" href="#">Live Demo</a></div>
-<div class="card r"><h3>🎬 Zed King Intro Video</h3><p><b>Problem:</b> An institute needed a strong brand intro.</p><p><b>Tech:</b> AI video tools, dark and gold theme</p><p style="margin:10px 0"><b>Outcome:</b> 30-second MP4 with the tagline “Rule Your World”.</p><a class="lk" href="#">Watch Video</a></div>
-<div class="card r"><h3>🧑‍💻 Personal AI Intro Video</h3><p><b>Problem:</b> Show my personal brand in under a minute.</p><p><b>Tech:</b> AI visuals, Hindi voiceover</p><p style="margin:10px 0"><b>Outcome:</b> 48-second personal intro video.</p><a class="lk" href="#">Watch Video</a></div>
+<div class="card r"><h3>🏋️ Empire The Gym Website</h3><a class="lk" href="#">GitHub</a><a class="lk" href="#">Live Demo</a></div>
+<div class="card r"><h3>💬 ICS Coaching Chatbot</h3><a class="lk" href="#">GitHub</a><a class="lk" href="#">Live Demo</a></div>
+<div class="card r"><h3>🎬 Zed King Intro Video</h3><a class="lk" href="#">Watch Video</a></div>
+<div class="card r"><h3>🧑‍💻 Personal AI Intro Video</h3><a class="lk" href="#">Watch Video</a></div>
 </div></section>
 
 <section id="profiles"><h2 class="r"><span class="g">Profiles</span></h2><p class="sub r">Where to find my work.</p>
@@ -283,7 +283,7 @@ requestAnimationFrame(an);
     return '<div class="card r"><h3>'+(r.icon||'📣')+' '+ (r.title||'') +'</h3><div class="chips">'+chips.map(c=>'<span class="chip">'+c+'</span>').join('')+'</div></div>';
   }
   function projectCard(r){
-    return '<div class="card r"><h3>'+(r.title||'')+'</h3><p><b>Problem:</b> '+(r.problem||'')+'</p><p><b>Tech:</b> '+(r.tech||'')+'</p><p style="margin:10px 0"><b>Outcome:</b> '+(r.outcome||'')+'</p>'+(r.github_url?'<a class="lk" href="'+r.github_url+'" target="_blank">GitHub</a>':'')+(r.demo_url?'<a class="lk" href="'+r.demo_url+'" target="_blank">Live Demo</a>':'')+'</div>';
+    return '<div class="card r"><h3>'+(r.title||'')+'</h3>'+(r.github_url?'<a class="lk" href="'+r.github_url+'" target="_blank">GitHub</a>':'')+(r.demo_url?'<a class="lk" href="'+r.demo_url+'" target="_blank">Live Demo</a>':'')+'</div>';
   }
   function certCard(r){
     return '<div class="card r"><h3>🎓 '+(r.name||'')+'</h3><p>'+(r.platform||'')+'</p>'+(r.link?'<a class="lk" href="'+r.link+'" target="_blank">Verify</a>':'')+'</div>';
