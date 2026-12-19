@@ -1,6 +1,7 @@
 {
   "functions": {
     "api/auto-blog.js": { "maxDuration": 60 },
+    "api/blogger-agent.js": { "maxDuration": 60 },
     "api/cron-auto-blog.js": { "maxDuration": 60 },
     "api/run-scheduled-now.js": { "maxDuration": 60 }
   },
@@ -22,6 +23,10 @@
       "destination": "/api/auto-blog"
     },
     {
+      "source": "/api/blogger-agent",
+      "destination": "/api/blogger-agent"
+    },
+    {
       "source": "/api/cron-auto-blog",
       "destination": "/api/cron-auto-blog"
     }
@@ -30,6 +35,10 @@
     {
       "path": "/api/cron-auto-blog",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/blogger-agent",
+      "schedule": "30 6 * * *"
     }
   ],
   "headers": [
