@@ -231,6 +231,7 @@ tr:hover td{background:rgba(59,130,246,.06)}
         </div>
         <div style="margin-top:12px;display:flex;gap:12px;flex-wrap:wrap">
           <button class="btn warn" id="abRunNow">▶ Run scheduled now</button>
+          <button class="btn warn" id="abBloggerRunNow">Run Blogger agent now</button>
         </div>
         <div style="margin-top:24px">
           <h3 style="margin-bottom:12px;color:var(--b)">Scheduled Topics</h3>
@@ -783,6 +784,46 @@ $('abRunNow').onclick = async () => {
     const fail = (data.results || []).filter(r => !r.success).length;
     let msg = data.processed === 0 ? (data.message || 'No due topics') : `Run complete: ${ok} published${fail ? ', ' + fail + ' failed' : ''}`;
     showAbOk(msg);
+    loadAutoBlogTopics();
+    } catch (e) {
+      showErr('autoblog', e.message);
+    } finally {
+      setBtnLoading(btn, false);
+    }
+  };
+
+$('abBloggerRunNow').onclick = async () => {
+  const { data: { session: freshSession }, error: sessionError } = await sb.auth.getSession();
+  if (!freshSession || !freshSession.access_token) {
+    showErr('autoblog', 'Session expired. Please log in again.' + (sessionError ? ' (' + sessionError.message + ')' : ''));
+    return;
+  }
+  session = freshSession;
+  const btn = $('abBloggerRunNow');
+  clearErr('autoblog');
+  setBtnLoading(btn, true);
+  try {
+    const res = await fetch('/api/blogger-agent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${freshSession.access_token}`
+      }
+    });
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      const text = await res.text();
+      throw new Error(`Server ne JSON na bheja, status ${res.status}: ${text.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    if (data.processed === 0) {
+      showAbOk(data.message || 'No due Blogger topics');
+    } else if (data.success) {
+      showAbOk(`Blogger agent ran: ${data.title}${data.url ? ' — ' + data.url : ''}`);
+    } else {
+      showErr('autoblog', data.error || 'Blogger agent failed');
+    }
     loadAutoBlogTopics();
   } catch (e) {
     showErr('autoblog', e.message);
